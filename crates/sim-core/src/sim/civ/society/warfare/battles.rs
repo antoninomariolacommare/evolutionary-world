@@ -18,6 +18,13 @@ fn fall_in_battle(
 ) {
     org.alive = false;
     org.death_cause = "war".to_string();
+    crate::history::emit(
+        org,
+        tick,
+        crate::history::VitalKind::IndividualDied,
+        "warfare.battle",
+        Some("war"),
+    );
     org.log_life(tick, "death", format!("fell in battle at age {}", org.age));
     history.deaths_combat += 1;
     history.record_death(tick);
@@ -414,4 +421,29 @@ pub(super) fn nearby_field_fortification(
             && (loc.0 - fortification.x).abs() <= 3
             && (loc.1 - fortification.y).abs() <= 3
     })
+}
+
+#[cfg(test)]
+mod history_observation_tests {
+    #[test]
+    fn battle_death_emits_the_victim_id() {
+        let mut org = crate::organism::organism::Organism::new(
+            "victim".into(),
+            "A".into(),
+            10.,
+            10.,
+            1,
+            String::new(),
+            "clan".into(),
+            9000,
+            Default::default(),
+        );
+        let mut history = crate::sim::simulation::History::default();
+        let (_, events) =
+            crate::history::observe(99, || super::fall_in_battle(&mut org, 99, &mut history)).unwrap();
+        assert_eq!(events.len(), 1);
+        assert_eq!(events[0].kind, crate::history::VitalKind::IndividualDied);
+        assert_eq!(events[0].individual.id, "victim");
+        assert_eq!(events[0].reason.as_deref(), Some("war"));
+    }
 }

@@ -1,0 +1,86 @@
+{
+  "continuity": {
+    "kill": {
+      "returncode": -9,
+      "confirmed_sequence": 703,
+      "confirmed_tick": 703
+    },
+    "resumed": {
+      "exit_code": 0,
+      "seconds": 129.793,
+      "args": [
+        "history",
+        "resume",
+        "/workspace/output/history-validation-final/interrupted",
+        "--ticks",
+        "6100",
+        "--checkpoint-every",
+        "1000",
+        "--save",
+        "/workspace/output/history-validation-final/resumed.json"
+      ]
+    },
+    "plain": {
+      "exit_code": 0,
+      "seconds": 70.404,
+      "args": [
+        "--seed",
+        "42",
+        "--ticks",
+        "6100",
+        "--every",
+        "6100",
+        "--save",
+        "/workspace/output/history-validation-final/plain.json"
+      ]
+    },
+    "continuous": {
+      "exit_code": 0,
+      "seconds": 63.099,
+      "args": [
+        "history",
+        "create",
+        "/workspace/output/history-validation-final/continuous",
+        "--seed",
+        "42",
+        "--ticks",
+        "6100",
+        "--checkpoint-every",
+        "1000",
+        "--save",
+        "/workspace/output/history-validation-final/continuous.json"
+      ]
+    },
+    "equivalence": {
+      "sha256": {
+        "resumed": "99777e876c1af6762e9765143d2ab8628d2a91da5c650bb2edfd48c609233b30",
+        "plain": "99777e876c1af6762e9765143d2ab8628d2a91da5c650bb2edfd48c609233b30",
+        "continuous": "99777e876c1af6762e9765143d2ab8628d2a91da5c650bb2edfd48c609233b30"
+      },
+      "equal_events": 507
+    }
+  },
+  "long_run": {
+    "final_tick": 48265,
+    "seconds": 467.233,
+    "observed_individuals": 1183,
+    "event_kinds": {
+      "IndividualBorn": 900,
+      "IndividualDied": 694,
+      "IndividualObserved": 1183,
+      "PregnancyEnded": 139
+    },
+    "max_generation": 5,
+    "removed_deceased_count": 29,
+    "queried_removed_deceased": "09cf3a87",
+    "observed_id_duplicates": 0,
+    "interruption_returncode": -15,
+    "proof": {
+      "checkpoint_tick": 48100,
+      "removed_deceased": "09cf3a87",
+      "removed_deceased_at_checkpoint": 29
+    },
+    "database_bytes": 6037504,
+    "archive_bytes": 113894463
+  }
+}

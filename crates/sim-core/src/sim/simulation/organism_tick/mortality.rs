@@ -151,6 +151,17 @@ impl Simulation {
             push_event(&mut self.events, self.tick_count, "died", &name, &msg);
         }
 
+        if noted.is_some() {
+            let org = &self.organisms[idx];
+            crate::history::emit(
+                org,
+                self.tick_count,
+                crate::history::VitalKind::IndividualDied,
+                "mortality",
+                Some(&org.death_cause),
+            );
+        }
+
         if let Some((lineage, "starvation")) = &noted {
             self.remember_hungry_winter(lineage);
         }

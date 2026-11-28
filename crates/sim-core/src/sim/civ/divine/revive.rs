@@ -53,6 +53,13 @@ impl Simulation {
         o.infection = 0.0;
         o.fear_level = 0.0;
         o.think("returned from death by the gods", now);
+        crate::history::emit(
+            o,
+            now,
+            crate::history::VitalKind::IndividualRevived,
+            "divine.revive",
+            None,
+        );
         let name = o.name.clone();
         let id = o.id.clone();
         self.fallen.retain(|(f, _)| f != &id);

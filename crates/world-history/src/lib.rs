@@ -1,5 +1,7 @@
 //! Local observer archive; the simulation never reads this database.
 mod checkpoint;
+mod lifecycle;
+pub use lifecycle::{conclude, status, Conclusion, InitialMetadata, WorldState, WorldStatus};
 mod session;
 mod store;
 pub use checkpoint::Checkpoint;

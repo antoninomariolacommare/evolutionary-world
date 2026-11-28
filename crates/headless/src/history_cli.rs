@@ -1,11 +1,11 @@
 //! Deliberately separate from the legacy CLI: unsupported inputs are rejected.
 use sim_core::sim::simulation::Simulation;
 use std::{collections::BTreeMap, path::Path};
-use world_history::{Reader, Result, Session};
+use world_history::{conclude, status, Reader, Result, Session};
 fn error(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     std::io::Error::other(message).into()
 }
-const HELP:&str = "headless history <create|resume|individuals|person|events|children> <directory> [options]\ncreate: --seed N | --load checkpoint.json; --ticks T --checkpoint-every N --save export.json\nresume: --ticks T --checkpoint-every N --save export.json\nindividuals: --after-id ID --limit N\nperson: --id ID\nevents: --individual ID --after-seq N --after-ordinal N --limit N\nchildren: --id ID --after-id ID --limit N\nOnly autonomous ticks are supported; external commands, sweeps and adaptive pressure are excluded.";
+const HELP:&str = "headless history <create|resume|status|conclude|individuals|person|events|children> <directory> [options]\ncreate: --seed N | --load checkpoint.json; --ticks T --checkpoint-every N --save export.json\nresume: --ticks T --checkpoint-every N --save export.json\nstatus: no options\nconclude: --reason TEXT\nindividuals: --after-id ID --limit N\nperson: --id ID\nevents: --individual ID --after-seq N --after-ordinal N --limit N\nchildren: --id ID --after-id ID --limit N\nOnly autonomous ticks are supported; external commands, sweeps and adaptive pressure are excluded.";
 fn options(args: &[String], allowed: &[&str]) -> Result<BTreeMap<String, String>> {
     let mut out = BTreeMap::new();
     if !args.len().is_multiple_of(2) {
@@ -48,6 +48,8 @@ pub(super) fn dispatch() -> Result<bool> {
     let allowed: &[&str] = match command {
         "create" => &["--seed", "--load", "--ticks", "--checkpoint-every", "--save"],
         "resume" => &["--ticks", "--checkpoint-every", "--save"],
+        "status" => &[],
+        "conclude" => &["--reason"],
         "individuals" => &["--after-id", "--limit"],
         "person" => &["--id"],
         "events" => &["--individual", "--after-seq", "--after-ordinal", "--limit"],
@@ -55,7 +57,14 @@ pub(super) fn dispatch() -> Result<bool> {
         _ => return Err(error(HELP)),
     };
     let o = options(&args[3..], allowed)?;
-    if matches!(command, "create" | "resume") {
+    if command == "status" {
+        println!("{}", serde_json::to_string(&status(dir)?)?);
+    } else if command == "conclude" {
+        println!(
+            "{}",
+            serde_json::to_string(&conclude(dir, required(&o, "--reason")?)?)?
+        );
+    } else if matches!(command, "create" | "resume") {
         let target: u64 = required(&o, "--ticks")?
             .parse()
             .map_err(|_| error("invalid --ticks"))?;

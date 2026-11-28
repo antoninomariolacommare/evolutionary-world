@@ -1,4 +1,4 @@
-use crate::{engine_id, fail, integer, Result, Store};
+use crate::{fail, integer, Result, Store};
 use rusqlite::{params, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use sha2::{Digest, Sha256};
@@ -67,13 +67,13 @@ impl Store {
         if m.version != 1
             || m.world_id != self.world_id
             || m.timeline_id != self.timeline_id
-            || m.engine_id != engine_id()
+            || m.engine_id != self.engine
         {
             return Err(fail("incompatible archive manifest identity/version/engine"));
         }
         Ok(m)
     }
-    fn validate_checkpoint(&self, c: &Checkpoint) -> Result<()> {
+    pub(crate) fn validate_checkpoint(&self, c: &Checkpoint) -> Result<()> {
         if c.sha256.len() != 64
             || !c.sha256.bytes().all(|b| b.is_ascii_hexdigit())
             || c.file != format!("checkpoint-{}-{}.json", c.sequence, c.sha256)
@@ -111,6 +111,21 @@ impl Store {
     }
     /// Load only a published pair. Prepared but unpublished generations are never promoted implicitly.
     pub(crate) fn restore_checkpoint(&self) -> Result<(Simulation, Checkpoint)> {
+        self.select_checkpoint(|c| {
+            let bytes = fs::read(self.dir.join("checkpoints").join(&c.file))?;
+            let sim = Simulation::from_checkpoint_bytes(0, &bytes).map_err(fail)?;
+            if sim.tick_count != c.tick {
+                return Err(fail("checkpoint tick mismatch"));
+            }
+            Ok(sim)
+        })
+    }
+
+    pub(crate) fn published_checkpoint(&self) -> Result<Checkpoint> {
+        self.select_checkpoint(|_| Ok(())).map(|(_, c)| c)
+    }
+
+    fn select_checkpoint<T>(&self, load: impl Fn(&Checkpoint) -> Result<T>) -> Result<(T, Checkpoint)> {
         let mut errors = Vec::new();
         for name in ["manifest.json", "manifest.previous.json"] {
             let manifest = match self.read_manifest(&self.dir.join(name)) {
@@ -124,18 +139,9 @@ impl Store {
                 }
             };
             for c in std::iter::once(manifest.current).chain(manifest.previous) {
-                let load = (|| {
-                    self.validate_checkpoint(&c)?;
-                    let path = self.dir.join("checkpoints").join(&c.file);
-                    let bytes = fs::read(path)?;
-                    let sim = Simulation::from_checkpoint_bytes(0, &bytes).map_err(fail)?;
-                    if sim.tick_count != c.tick {
-                        return Err(fail("checkpoint tick mismatch"));
-                    }
-                    Ok(sim)
-                })();
-                match load {
-                    Ok(sim) => {
+                let candidate = self.validate_checkpoint(&c).and_then(|()| load(&c));
+                match candidate {
+                    Ok(value) => {
                         if !errors.is_empty() {
                             eprintln!(
                                 "history: recovered previous verified checkpoint at tick {} ({})",
@@ -143,7 +149,7 @@ impl Store {
                                 errors.join("; ")
                             );
                         }
-                        return Ok((sim, c));
+                        return Ok((value, c));
                     }
                     Err(e) => errors.push(e.to_string()),
                 }
@@ -160,6 +166,7 @@ impl Store {
         seq: u64,
         previous: Option<Checkpoint>,
     ) -> Result<Checkpoint> {
+        self.ensure_not_concluded()?;
         let Some((tick, batch_digest, _)) = self.batch(seq)? else {
             return Err(fail("cannot checkpoint uncommitted history"));
         };
@@ -208,7 +215,7 @@ impl Store {
             version: 1,
             world_id: self.world_id.clone(),
             timeline_id: self.timeline_id.clone(),
-            engine_id: engine_id(),
+            engine_id: self.engine.clone(),
             current: c.clone(),
             previous: previous.filter(|p| p != &c),
         };

@@ -1,5 +1,8 @@
 # Permanent world history — first native/headless slice
 
+This document describes phase 2.1. For archive format 2, lifecycle commands and
+the current engine identity contract, see [World lifecycle](world-lifecycle.md).
+
 The checkpoint remains schema 8 and is the authoritative simulation state. History
 is an observer archive: no decision, cognitive, social, demographic, resource or
 animal rule reads it. This implementation does not connect the server or desktop

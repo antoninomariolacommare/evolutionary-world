@@ -1,0 +1,157 @@
+{
+  "date": "2026-11-28",
+  "base_commit": "52c38fc2716bbfbbd2522023038652f14397e59c",
+  "main_pipeline": "https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/46179669935",
+  "main_pipeline_conclusion": "success",
+  "cli_checks": {
+    "clean_resume_full_checkpoint_equal": true,
+    "sigkill_conclusion_full_checkpoint_equal": true,
+    "no_added_or_lost_events_on_conclusion": true,
+    "real_phase21_read_and_seal": true,
+    "incompatible_tail_refused_then_original_engine_recovered": true,
+    "old_writer_refuses_concluded_schema2": true,
+    "same_seed_independent_worlds": true
+  },
+  "cli_commands_executed": 33,
+  "clean_resume": {
+    "seed": 0,
+    "tick": 60,
+    "checkpoint_sha256": "e18b6af27011dea96256c637d0686c372c063eee9684d671f87fe8c4eb009525"
+  },
+  "interrupted_new_world": {
+    "seed": 7,
+    "durable_tick": 25,
+    "checkpoint_sha256": "ab72ef090a8f766fae242aea444c33f7275e14df14a9b8261c71298d152c5533"
+  },
+  "legacy_engine_id": "f0ce0b1aac5c5e8e93a6b2a53d27feb98d64a504c24bf373847953a276a0c496:parallel",
+  "current_engine_id": "173fb1b0c40a37f367702c8bc8bdf1ce4f1bb7291647d3b8126b9e04c12ad2f3:parallel",
+  "legacy_recovered_tick": 25,
+  "legacy_longrun": {
+    "tick": 48265,
+    "events_preserved": 2916,
+    "checkpoint_files_unchanged": 3,
+    "world_identity_unchanged": true,
+    "engine_identity_unchanged": true,
+    "original_archive_untouched": true,
+    "seconds_to_conclude": 0.342,
+    "queries": {
+      "person": {
+        "rows": {
+          "initial_observation": {
+            "individual": {
+              "age": 3960,
+              "alive": true,
+              "custom_name": null,
+              "engine_birth_tick": 1128,
+              "father_id": null,
+              "generation": 0,
+              "id": "09cf3a87",
+              "lineage_id": "ca832f2c",
+              "mother_id": null,
+              "name": "Lidogum",
+              "pending_birth": false,
+              "position": [
+                222.0,
+                288.0
+              ],
+              "surname": ""
+            },
+            "kind": "IndividualObserved",
+            "payload_version": 1,
+            "reason": null,
+            "source": "archive.initial_census",
+            "tick": 0
+          },
+          "parents": []
+        },
+        "timeline_id": "7ec870c6112abdaf77217513d8991b7f4b5b2cb9e1e4d5f8df61998a574a0376",
+        "world_id": "57dbf64f5edf4df0d3371489f1e567c9ea70dabf89da0fff2c1fbbac64b600eb"
+      },
+      "events": {
+        "rows": [
+          {
+            "observation": {
+              "individual": {
+                "age": 3960,
+                "alive": true,
+                "custom_name": null,
+                "engine_birth_tick": 1128,
+                "father_id": null,
+                "generation": 0,
+                "id": "09cf3a87",
+                "lineage_id": "ca832f2c",
+                "mother_id": null,
+                "name": "Lidogum",
+                "pending_birth": false,
+                "position": [
+                  222.0,
+                  288.0
+                ],
+                "surname": ""
+              },
+              "kind": "IndividualObserved",
+              "payload_version": 1,
+              "reason": null,
+              "source": "archive.initial_census",
+              "tick": 0
+            },
+            "ordinal": 25,
+            "sequence": 0
+          },
+          {
+            "observation": {
+              "individual": {
+                "age": 13552,
+                "alive": false,
+                "custom_name": null,
+                "engine_birth_tick": 1128,
+                "father_id": null,
+                "generation": 0,
+                "id": "09cf3a87",
+                "lineage_id": "6be657d9",
+                "mother_id": null,
+                "name": "Lidogum",
+                "pending_birth": false,
+                "position": [
+                  326.0,
+                  284.0
+                ],
+                "surname": ""
+              },
+              "kind": "IndividualDied",
+              "payload_version": 1,
+              "reason": "old age",
+              "source": "mortality",
+              "tick": 9592
+            },
+            "ordinal": 0,
+            "sequence": 9592
+          }
+        ],
+        "timeline_id": "7ec870c6112abdaf77217513d8991b7f4b5b2cb9e1e4d5f8df61998a574a0376",
+        "world_id": "57dbf64f5edf4df0d3371489f1e567c9ea70dabf89da0fff2c1fbbac64b600eb"
+      },
+      "children": {
+        "rows": [
+          "1a1bae64",
+          "2b48ec1b",
+          "76e7bc9d",
+          "ca49e66b"
+        ],
+        "timeline_id": "7ec870c6112abdaf77217513d8991b7f4b5b2cb9e1e4d5f8df61998a574a0376",
+        "world_id": "57dbf64f5edf4df0d3371489f1e567c9ea70dabf89da0fff2c1fbbac64b600eb"
+      }
+    }
+  },
+  "workspace_tests": {
+    "command": "cargo test --release --locked --workspace --no-fail-fast",
+    "exit_code": 0,
+    "passed": 1210,
+    "failed": 0,
+    "ignored": 2,
+    "headless": 11,
+    "sim_core": 1143,
+    "server": 33,
+    "world_history": 23
+  }
+}

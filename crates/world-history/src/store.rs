@@ -9,7 +9,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub(crate) const SCHEMA: i64 = 1;
+pub(crate) const SCHEMA: i64 = 2;
 pub const MAX_PAGE: usize = 1000;
 
 /// One owner for the entire run, not merely one lock per SQLite transaction.
@@ -18,6 +18,7 @@ pub struct Store {
     pub(crate) dir: PathBuf,
     pub(crate) world_id: String,
     pub(crate) timeline_id: String,
+    pub(crate) engine: String,
     pub(crate) _writer_lock: File,
     #[cfg(test)]
     pub(crate) fault: Option<crate::tests::Fault>,
@@ -44,9 +45,9 @@ fn configure(conn: &Connection) -> Result<()> {
     conn.pragma_update(None, "journal_size_limit", 8 * 1024 * 1024)?;
     Ok(())
 }
-fn schema(conn: &Connection) -> Result<()> {
+pub(crate) fn schema(conn: &Connection) -> Result<()> {
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-    if version != SCHEMA {
+    if version != 1 && version != SCHEMA {
         return Err(fail(format!(
             "unsupported history schema {version}; expected {SCHEMA}"
         )));
@@ -89,6 +90,7 @@ impl Store {
         let timeline_id = digest(format!("{world_id}:initial").as_bytes());
         let tx = conn.transaction()?;
         tx.execute_batch(include_str!("schema.sql"))?;
+        tx.execute_batch(include_str!("lifecycle.sql"))?;
         tx.execute(
             "INSERT INTO archive_meta VALUES (1, ?, ?, ?, ?, ?)",
             params![world_id, timeline_id, engine_id(), integer(tick)?, origin],
@@ -99,6 +101,7 @@ impl Store {
             dir: dir.into(),
             world_id,
             timeline_id,
+            engine: engine_id(),
             _writer_lock: writer,
             #[cfg(test)]
             fault: None,
@@ -106,20 +109,27 @@ impl Store {
     }
 
     pub fn open(dir: &Path) -> Result<Self> {
+        let store = Self::open_archive(dir)?;
+        store.ensure_not_concluded()?;
+        if store.engine != engine_id() {
+            return Err(fail(
+                "archive engine/build/environment differs; exact recovery refused; use the original engine",
+            ));
+        }
+        configure(&store.conn)?;
+        Ok(store)
+    }
+
+    // Preservation may inspect an old engine's published files, but never executes it.
+    pub(crate) fn open_archive(dir: &Path) -> Result<Self> {
         let writer = lock(dir)?;
         let conn = Connection::open_with_flags(dir.join("world.sqlite"), OpenFlags::SQLITE_OPEN_READ_WRITE)?;
         schema(&conn)?;
-        configure(&conn)?;
         let (world_id, timeline_id, engine): (String, String, String) = conn.query_row(
             "SELECT world_id,timeline_id,engine_id FROM archive_meta WHERE singleton=1",
             [],
             |r| Ok((r.get(0)?, r.get(1)?, r.get(2)?)),
         )?;
-        if engine != engine_id() {
-            return Err(fail(
-                "archive engine/build/environment differs; exact recovery refused",
-            ));
-        }
         let integrity: String = conn.query_row("PRAGMA quick_check", [], |r| r.get(0))?;
         if integrity != "ok" {
             return Err(fail(format!("SQLite integrity check: {integrity}")));
@@ -136,6 +146,7 @@ impl Store {
             dir: dir.into(),
             world_id,
             timeline_id,
+            engine,
             _writer_lock: writer,
             #[cfg(test)]
             fault: None,
@@ -168,6 +179,7 @@ impl Store {
 
     /// An identical retry is a no-op; even a zero-event tick is a durable batch.
     pub fn append(&mut self, seq: u64, tick: u64, events: &[Observation]) -> Result<()> {
+        self.ensure_not_concluded()?;
         if events.len() > MAX_BATCH_EVENTS {
             return Err(fail("event batch too large"));
         }
@@ -293,7 +305,7 @@ pub struct EventRow {
 
 /// Read-only, bounded queries. No live organism is required.
 pub struct Reader {
-    conn: Connection,
+    pub(crate) conn: Connection,
 }
 impl Reader {
     pub fn open(dir: &Path) -> Result<Self> {

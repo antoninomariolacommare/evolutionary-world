@@ -31,11 +31,18 @@ impl Session {
             checkpoint: None,
             poisoned: false,
         };
+        s.store.record_initial(&s.sim)?;
         s.checkpoint()?;
         Ok(s)
     }
     pub fn resume(dir: &Path) -> Result<Self> {
-        let store = Store::open(dir)?;
+        Self::resume_store(Store::open(dir)?)
+    }
+    pub(crate) fn resume_store(store: Store) -> Result<Self> {
+        store.ensure_not_concluded()?;
+        if store.engine != crate::engine_id() {
+            return Err(fail("original engine required for durable tail recovery"));
+        }
         let (sim, c) = store.restore_checkpoint()?;
         let (head, head_tick) = store.head()?;
         if head < c.sequence || head_tick < c.tick {
@@ -57,6 +64,9 @@ impl Session {
             return Err(fail("archive tick/sequence mismatch"));
         }
         Ok(s)
+    }
+    pub(crate) fn into_store(self) -> Store {
+        self.store
     }
     pub fn simulation(&self) -> &Simulation {
         &self.sim

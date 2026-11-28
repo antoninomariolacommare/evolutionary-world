@@ -15,11 +15,20 @@ fn tree(path: &Path, hash: &mut Sha256) {
 }
 fn main() {
     let root = std::path::PathBuf::from(env::var("CARGO_MANIFEST_DIR").unwrap());
+    let manifest = fs::read_to_string(root.join("../sim-core/Cargo.toml")).unwrap();
+    let version = manifest
+        .lines()
+        .find_map(|line| line.strip_prefix("version = "))
+        .unwrap()
+        .trim_matches('"');
+    println!("cargo:rustc-env=HISTORY_ENGINE_VERSION={version}");
     let mut hash = Sha256::new();
+    // Observer/query source changes do not change the simulation engine identity.
+    // Cargo.lock remains conservative: dependency changes require a new experiment.
+    hash.update(b"history-engine-fingerprint-v2");
     for p in [
         root.join("../sim-core/src"),
         root.join("../sim-core/Cargo.toml"),
-        root.join("src"),
         root.join("../../Cargo.lock"),
     ] {
         tree(&p, &mut hash);

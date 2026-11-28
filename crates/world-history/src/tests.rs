@@ -8,6 +8,8 @@ use tempfile::TempDir;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum Fault {
+    BeforeConclusion,
+    AfterConclusion,
     BeforeFile,
     AfterFile,
     AfterAssociation,

@@ -17,3 +17,6 @@ serde_json = "1"
 # thread, as the web build does; both must give the same world.
 default = ["parallel"]
 parallel = ["sim-core/parallel"]
+
+[dependencies.world-history]
+path = "../world-history"

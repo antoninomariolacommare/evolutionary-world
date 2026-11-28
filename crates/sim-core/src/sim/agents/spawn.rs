@@ -301,6 +301,13 @@ impl Simulation {
             org.hydration = 0.85;
             org.health = 0.95;
             org.vocabulary = Vocabulary::generate(&mut self.rng);
+            crate::history::emit(
+                &org,
+                self.tick_count,
+                crate::history::VitalKind::IndividualObserved,
+                "spawn.arrival",
+                None,
+            );
             self.organisms.push(org);
         }
 

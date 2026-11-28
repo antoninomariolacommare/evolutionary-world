@@ -1,0 +1,19 @@
+[package]
+name = "world-history"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[dependencies]
+sim-core = { path = "../sim-core" }
+rusqlite = { version = "0.41.1", features = ["bundled"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+fs2 = "0.4"
+
+[build-dependencies]
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

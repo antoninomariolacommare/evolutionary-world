@@ -17,6 +17,7 @@ use world::grid::{WorldGrid, HEIGHT, WIDTH};
 use world::tiles::{Biome, Tile};
 
 mod args;
+mod history_cli;
 mod learning;
 mod report;
 mod rows;
@@ -36,6 +37,14 @@ use trace::*;
 use world_report::*;
 
 fn main() {
+    match history_cli::dispatch() {
+        Ok(true) => return,
+        Ok(false) => {}
+        Err(error) => {
+            eprintln!("history: {error}");
+            std::process::exit(2);
+        }
+    }
     let Args {
         seed,
         max_ticks,

@@ -116,6 +116,13 @@ pub fn spawn_organism_as(
             }
         }
     }
+    crate::history::emit(
+        &org,
+        crate::history::observation_tick(),
+        crate::history::VitalKind::IndividualObserved,
+        "growth.spawn",
+        None,
+    );
     organisms.push(org);
 }
 
@@ -534,6 +541,13 @@ pub fn try_reproduce(
         &child_name,
         &format!("gen{} from {} (expecting)", generation, parent_name),
     );
+    crate::history::emit(
+        &child,
+        tick,
+        crate::history::VitalKind::IndividualObserved,
+        "growth.conception",
+        None,
+    );
     organisms.push(child);
 }
 
@@ -611,6 +625,13 @@ pub fn deliver_births(
         organisms[child_idx].age = 1;
         organisms[child_idx].thought = "lost before birth".to_string();
         organisms[child_idx].thought_dirty = true;
+        crate::history::emit(
+            &organisms[child_idx],
+            tick,
+            crate::history::VitalKind::PregnancyEnded,
+            "growth.cancellation",
+            Some("mother_unavailable_or_pregnancy_flag_missing"),
+        );
         if let Some(mother_idx) = mother_idx {
             organisms[mother_idx].pregnant = false;
         }
@@ -663,6 +684,13 @@ pub fn deliver_births(
         organisms[ci].nursing_until = tick + 1200;
 
         organisms[ci].alive = true;
+        crate::history::emit(
+            &organisms[ci],
+            tick,
+            crate::history::VitalKind::IndividualBorn,
+            "growth.delivery",
+            None,
+        );
         organisms[mi].pregnant = false;
         if organisms[mi].children_count == 0 {
             organisms[mi].add_anchor(tick, format!("first child {}", child_name), 0.8);

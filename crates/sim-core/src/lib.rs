@@ -1,5 +1,6 @@
 #![allow(clippy::needless_range_loop)]
 pub mod hashing;
+pub mod history;
 pub mod math;
 pub mod organism;
 pub mod physics;

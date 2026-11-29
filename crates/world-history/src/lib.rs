@@ -3,10 +3,12 @@ mod checkpoint;
 mod lifecycle;
 pub use lifecycle::{conclude, status, Conclusion, InitialMetadata, WorldState, WorldStatus};
 mod session;
+mod social;
 mod store;
 pub use checkpoint::Checkpoint;
 pub use session::Session;
 use sha2::{Digest, Sha256};
+pub use social::{CommunityRow, SocialFilter, SocialRow};
 pub use store::{EventRow, Reader, Store};
 
 pub type Result<T> = std::result::Result<T, Box<dyn std::error::Error + Send + Sync>>;

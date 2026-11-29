@@ -1,11 +1,11 @@
 //! Deliberately separate from the legacy CLI: unsupported inputs are rejected.
 use sim_core::sim::simulation::Simulation;
 use std::{collections::BTreeMap, path::Path};
-use world_history::{conclude, status, Reader, Result, Session};
+use world_history::{conclude, status, Reader, Result, Session, SocialFilter};
 fn error(message: &str) -> Box<dyn std::error::Error + Send + Sync> {
     std::io::Error::other(message).into()
 }
-const HELP:&str = "headless history <create|resume|status|conclude|individuals|person|events|children> <directory> [options]\ncreate: --seed N | --load checkpoint.json; --ticks T --checkpoint-every N --save export.json\nresume: --ticks T --checkpoint-every N --save export.json\nstatus: no options\nconclude: --reason TEXT\nindividuals: --after-id ID --limit N\nperson: --id ID\nevents: --individual ID --after-seq N --after-ordinal N --limit N\nchildren: --id ID --after-id ID --limit N\nOnly autonomous ticks are supported; external commands, sweeps and adaptive pressure are excluded.";
+const HELP:&str = "headless history <command> <directory> [options]\ncreate: --seed N | --load checkpoint.json; --ticks T --checkpoint-every N --save export.json\nresume: --ticks T --checkpoint-every N --save export.json\nstatus: no options\nconclude: --reason TEXT\nindividuals: --after-id ID --limit N\nperson: --id ID\nevents: --individual ID --after-seq N --after-ordinal N --limit N\nchildren: --id ID --after-id ID --limit N\nsocial: --individual ID (optional) --after-seq N --after-ordinal N --limit N\nshared: --first ID --second ID + event cursor\nmemberships: --individual ID + event cursor\ncommunity: --id ID + event cursor\nbetween: --first COMMUNITY --second COMMUNITY + event cursor\nconflicts: --community ID (optional) + event cursor\ncommunities: --after-id ID --limit N\nOnly autonomous ticks are supported; external commands, sweeps and adaptive pressure are excluded.";
 fn options(args: &[String], allowed: &[&str]) -> Result<BTreeMap<String, String>> {
     let mut out = BTreeMap::new();
     if !args.len().is_multiple_of(2) {
@@ -54,6 +54,11 @@ pub(super) fn dispatch() -> Result<bool> {
         "person" => &["--id"],
         "events" => &["--individual", "--after-seq", "--after-ordinal", "--limit"],
         "children" => &["--id", "--after-id", "--limit"],
+        "social" | "memberships" => &["--individual", "--after-seq", "--after-ordinal", "--limit"],
+        "shared" | "between" => &["--first", "--second", "--after-seq", "--after-ordinal", "--limit"],
+        "community" => &["--id", "--after-seq", "--after-ordinal", "--limit"],
+        "conflicts" => &["--community", "--after-seq", "--after-ordinal", "--limit"],
+        "communities" => &["--after-id", "--limit"],
         _ => return Err(error(HELP)),
     };
     let o = options(&args[3..], allowed)?;
@@ -121,6 +126,46 @@ pub(super) fn dispatch() -> Result<bool> {
         let limit = number(&o, "--limit", 100usize)?;
         let after = o.get("--after-id").map(String::as_str).unwrap_or("");
         let result = match command {
+            "communities" => serde_json::to_value(reader.communities(after, limit)?)?,
+            "social" | "memberships" | "shared" | "community" | "between" | "conflicts" => {
+                let mut filter = SocialFilter::default();
+                match command {
+                    "social" => filter.individual = o.get("--individual").map(String::as_str),
+                    "memberships" => {
+                        filter.individual = Some(required(&o, "--individual")?);
+                        filter.memberships = true;
+                    }
+                    "shared" => {
+                        filter.individual = Some(required(&o, "--first")?);
+                        filter.other_individual = Some(required(&o, "--second")?);
+                        if filter.individual == filter.other_individual {
+                            return Err(error("choose two distinct individuals"));
+                        }
+                    }
+                    "community" => filter.community = Some(required(&o, "--id")?),
+                    "between" => {
+                        filter.community = Some(required(&o, "--first")?);
+                        filter.other_community = Some(required(&o, "--second")?);
+                        if filter.community == filter.other_community {
+                            return Err(error("choose two distinct communities"));
+                        }
+                    }
+                    "conflicts" => {
+                        filter.community = o.get("--community").map(String::as_str);
+                        filter.conflicts = true;
+                    }
+                    _ => unreachable!(),
+                }
+                if o.contains_key("--after-seq") != o.contains_key("--after-ordinal") {
+                    return Err(error("both event cursor fields are required"));
+                }
+                let cursor = if o.contains_key("--after-seq") {
+                    Some((number(&o, "--after-seq", 0)?, number(&o, "--after-ordinal", 0)?))
+                } else {
+                    None
+                };
+                serde_json::to_value(reader.social(filter, cursor, limit)?)?
+            }
             "individuals" => serde_json::to_value(reader.individuals(after, limit)?)?,
             "person" => {
                 let id = required(&o, "--id")?;
@@ -148,7 +193,7 @@ pub(super) fn dispatch() -> Result<bool> {
         println!(
             "{}",
             serde_json::to_string(
-                &serde_json::json!({"world_id":world_id,"timeline_id":timeline_id,"rows":result})
+                &serde_json::json!({"world_id":world_id,"timeline_id":timeline_id,"social_history_available":reader.social_available()?,"rows":result})
             )?
         );
     }

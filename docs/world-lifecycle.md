@@ -171,3 +171,6 @@ serializer, GUI, workflow or dependency changes are required.
 
 Executed checks and unverified cases are recorded in
 [the validation report](validation/world-lifecycle.md).
+
+[Phase 2.3 social history](social-history.md) extends new archives to format 3.
+The lifecycle and same-engine continuation rules described here remain in force.

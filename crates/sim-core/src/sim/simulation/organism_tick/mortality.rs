@@ -474,6 +474,14 @@ impl Simulation {
                     );
                     self.organisms[*gi].grief_ticks = (self.organisms[*gi].grief_ticks + 200).min(800);
                     self.organisms[*gi].comfort = (self.organisms[*gi].comfort - 0.30).max(0.0);
+                    crate::history::social::pair(
+                        self.tick_count,
+                        "UnionEnded",
+                        "mortality.widow",
+                        &self.organisms[*gi].id,
+                        &dead_id,
+                        crate::history::social::Evidence::StateTransition,
+                    );
                     self.organisms[*gi].partner_id = None;
                 }
             }

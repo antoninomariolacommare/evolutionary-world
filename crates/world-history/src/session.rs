@@ -1,6 +1,6 @@
 use crate::{fail, Checkpoint, Result, Store};
 use sim_core::{
-    history::{observe, observe_existing},
+    history::{observe_all, observe_world},
     sim::simulation::Simulation,
 };
 use std::path::Path;
@@ -21,9 +21,9 @@ impl Session {
         } else {
             "existing_checkpoint_partial_history"
         };
-        let events = observe_existing(&sim).map_err(fail)?;
+        let events = observe_world(&sim).map_err(fail)?;
         let mut store = Store::create(dir, sim.tick_count, origin)?;
-        store.append(0, sim.tick_count, &events)?;
+        store.append_recorded(0, sim.tick_count, &events)?;
         let mut s = Self {
             sim,
             store,
@@ -90,11 +90,11 @@ impl Session {
             .tick_count
             .checked_add(1)
             .ok_or_else(|| fail("tick counter overflow"))?;
-        let (_, events) = observe(tick, || self.sim.tick()).map_err(fail)?;
+        let (_, events) = observe_all(tick, || self.sim.tick()).map_err(fail)?;
         if self.sim.tick_count != tick {
             return Err(fail("simulation did not advance exactly one tick"));
         }
-        self.store.append(next, tick, &events)?;
+        self.store.append_recorded(next, tick, &events)?;
         self.seq = next;
         self.poisoned = false;
         Ok(())

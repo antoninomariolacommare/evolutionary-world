@@ -150,6 +150,21 @@ fn seed_42_continues_at_6001_and_6100_with_identical_history() {
     same(continuous.simulation(), s.simulation());
     let a = Reader::open(&continuous.store.dir).unwrap();
     let b = Reader::open(resumed.path()).unwrap();
+    let mut all_cursor = None;
+    loop {
+        let left = a.recorded(all_cursor, 100).unwrap();
+        assert_eq!(
+            left,
+            b.recorded(all_cursor, 100).unwrap(),
+            "complete social + vital stream"
+        );
+        if left.is_empty() {
+            break;
+        }
+        let last = left.last().unwrap();
+        all_cursor = Some((last.0, last.1));
+    }
+
     let mut cursor = None;
     loop {
         let left = a.events(None, cursor, 100).unwrap();
@@ -309,6 +324,9 @@ fn biography_and_genealogy_survive_removal_with_bounded_pages() {
         o.age = 9000;
         dead.push(o);
     }
+    sim.organisms[0]
+        .friends
+        .insert("ancestor-0000".into(), "Ancestor 0".into());
     dead.append(&mut sim.organisms);
     sim.organisms = dead;
     let mut s = Session::create(dir.path(), sim).unwrap();
@@ -316,6 +334,19 @@ fn biography_and_genealogy_survive_removal_with_bounded_pages() {
     assert!(!s.simulation().organisms.iter().any(|o| o.id == "ancestor-0000"));
     let r = Reader::open(dir.path()).unwrap();
     assert!(r.individual("ancestor-0000").unwrap().is_some());
+    assert_eq!(
+        r.social(
+            crate::SocialFilter {
+                individual: Some("ancestor-0000"),
+                ..Default::default()
+            },
+            None,
+            10
+        )
+        .unwrap()
+        .len(),
+        1
+    );
     assert_eq!(
         r.children("ancestor-0000", "", 10).unwrap(),
         vec!["ancestor-0001"]
@@ -438,4 +469,70 @@ fn reused_engine_ids_are_rejected_instead_of_merging_lives() {
         .to_string()
         .contains("ID reused"));
     assert_eq!(s.head().unwrap().0, 0);
+}
+
+/// Build an authentic legacy *fixture*: omit social records, compact ordinals and
+/// recompute the old vital-only batch chain. Never used on user archives.
+pub(crate) fn legacy_vital_fixture(dir: &std::path::Path) {
+    use rusqlite::params;
+    let mut db = rusqlite::Connection::open(dir.join("world.sqlite")).unwrap();
+    let tx = db.transaction().unwrap();
+    tx.execute_batch("DROP TRIGGER vital_position_unique; DROP TABLE social_parties; DROP TABLE communities; DROP TABLE social_events; DROP TRIGGER events_no_update; PRAGMA user_version=2;").unwrap();
+    let batches: Vec<(i64, i64)> = {
+        let mut s = tx.prepare("SELECT seq,tick FROM batches ORDER BY seq").unwrap();
+        s.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<_>>()
+            .unwrap()
+    };
+    let mut previous = "origin".to_string();
+    for (seq, tick) in batches {
+        let events: Vec<(i64, String)> = {
+            let mut s = tx
+                .prepare("SELECT ordinal,payload FROM events WHERE seq=? ORDER BY ordinal")
+                .unwrap();
+            s.query_map([seq], |r| Ok((r.get(0)?, r.get(1)?)))
+                .unwrap()
+                .collect::<rusqlite::Result<_>>()
+                .unwrap()
+        };
+        for (i, (old, _)) in events.iter().enumerate() {
+            tx.execute(
+                "UPDATE events SET ordinal=? WHERE seq=? AND ordinal=?",
+                params![i as i64, seq, old],
+            )
+            .unwrap();
+        }
+        let payloads: Vec<_> = events.iter().map(|(_, p)| p).collect();
+        let hash = digest(&serde_json::to_vec(&(&previous, seq, tick, &payloads)).unwrap());
+        tx.execute(
+            "UPDATE batches SET digest=?,event_count=? WHERE seq=?",
+            params![hash, events.len() as i64, seq],
+        )
+        .unwrap();
+        tx.execute(
+            "UPDATE checkpoints SET batch_digest=? WHERE seq=?",
+            params![hash, seq],
+        )
+        .unwrap();
+        previous = hash;
+    }
+    tx.execute_batch("CREATE TRIGGER events_no_update BEFORE UPDATE ON events BEGIN SELECT RAISE(ABORT, 'immutable history event'); END;").unwrap();
+    tx.commit().unwrap();
+    for name in ["manifest.json", "manifest.previous.json"] {
+        let path = dir.join(name);
+        if !path.exists() {
+            continue;
+        }
+        let mut m: serde_json::Value = serde_json::from_slice(&std::fs::read(&path).unwrap()).unwrap();
+        for key in ["current", "previous"] {
+            if let Some(seq) = m[key]["sequence"].as_i64() {
+                let hash: String = db
+                    .query_row("SELECT digest FROM batches WHERE seq=?", [seq], |r| r.get(0))
+                    .unwrap();
+                m[key]["batch_digest"] = hash.into();
+            }
+        }
+        std::fs::write(path, serde_json::to_vec(&m).unwrap()).unwrap();
+    }
 }

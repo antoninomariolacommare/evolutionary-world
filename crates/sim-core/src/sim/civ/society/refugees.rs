@@ -84,6 +84,7 @@ impl Simulation {
             let members = tribes[&lineage].members.clone();
             for &i in &members {
                 let o = &mut self.organisms[i];
+                crate::history::social::membership(o, &host, now, "refugees.accepted");
                 o.lineage_id = host.clone();
                 o.home_x = hx as f32;
                 o.home_y = hy as f32;
@@ -166,7 +167,9 @@ mod tests {
         sim.organisms.push(person("a", "last", 60.0, Sex::Male));
         sim.organisms.push(person("b", "last", 61.0, Sex::Male));
         sim.lineage_peak_pop.insert("last".into(), 20);
-        sim.tick_refugees();
+        let (_, observations) = crate::history::observe_all(sim.tick_count, || sim.tick_refugees()).unwrap();
+        let changed=observations.iter().filter(|e|matches!(e,crate::history::RecordedEvent::Social(s) if s.kind=="MembershipChanged" && s.data["from"]=="last" && s.data["to"]=="host")).count();
+        assert_eq!(changed, 2);
         assert!(sim.organisms.iter().all(|o| o.lineage_id == "host"));
         assert!(
             !sim.lineage_peak_pop.contains_key("last"),

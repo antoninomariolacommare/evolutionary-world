@@ -322,6 +322,14 @@ impl Simulation {
             let bid = self.organisms[b].id.clone();
             self.organisms[a].partner_id = Some(bid);
             self.organisms[b].partner_id = Some(aid);
+            crate::history::social::pair(
+                self.tick_count,
+                "UnionFormed",
+                "spawn.arrival_pair",
+                &self.organisms[a].id,
+                &self.organisms[b].id,
+                crate::history::social::Evidence::StateTransition,
+            );
         }
 
         push_event(
@@ -401,6 +409,7 @@ impl Simulation {
         let tick = self.tick_count;
         for &member in std::iter::once(&idx).chain(followers.iter()) {
             let o = &mut self.organisms[member];
+            crate::history::social::membership(o, &new_lid, tick, "spawn.split");
             o.lineage_id = new_lid.clone();
             o.home_x = anchor_x as f32;
             o.home_y = anchor_y as f32;

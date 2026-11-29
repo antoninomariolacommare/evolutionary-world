@@ -228,6 +228,7 @@ pub fn tick_battles(
             };
             battle.ended_tick = Some(tick);
             battle.outcome = Some(outcome);
+            crate::history::social::battle(battle, tick, "BattleEnded");
 
             let a_lid = battle.attackers.first().cloned().unwrap_or_default();
             let b_lid = battle.defenders.first().cloned().unwrap_or_default();

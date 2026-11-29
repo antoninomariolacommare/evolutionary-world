@@ -135,6 +135,15 @@ fn reform_after_rising(sim: &mut Simulation, lid: &str, deposed_id: &str, poor: 
         })?;
     let next_id = sim.organisms[next].id.clone();
     let next_name = sim.organisms[next].name.clone();
+    crate::history::social::leadership(
+        sim.tick_count,
+        "unrest.succession",
+        &sim.organisms[next].lineage_id,
+        Some(deposed_id),
+        Some(&next_id),
+        &government.council_ids,
+        &government.council_ids,
+    );
     government.leader_id = Some(next_id.clone());
     let tick = sim.tick_count;
     if let Some(old) = sim.organisms.iter_mut().find(|o| o.id == deposed_id) {

@@ -205,6 +205,7 @@ impl Government {
     /// policy survive constitutional changes; only offices that no longer
     /// exist are removed.
     pub fn transition_to(&mut self, kind: GovernmentKind, tick: u64) {
+        let previous = crate::history::enabled().then(|| (self.leader_id.clone(), self.council_ids.clone()));
         self.kind = kind;
         self.established_tick = tick;
         let leader_count = usize::from(kind.leader_count());
@@ -213,6 +214,17 @@ impl Government {
             self.council_ids.clear();
         } else {
             self.council_ids.truncate(leader_count.saturating_sub(1));
+        }
+        if let Some((leader, council)) = previous {
+            crate::history::social::leadership(
+                tick,
+                "government.offices",
+                &self.lineage_id,
+                leader.as_deref(),
+                self.leader_id.as_deref(),
+                &council,
+                &self.council_ids,
+            );
         }
     }
 

@@ -70,6 +70,28 @@ impl Simulation {
         if lineage.is_empty() {
             return;
         }
+        if crate::history::enabled() && !matches!(kind, "raid" | "war" | "leader_died") {
+            let event_kind = match kind {
+                "arrival" => "CommunityFormed",
+                "split" => "CommunitySplit",
+                "extinct" => "CommunityExtinct",
+                "era" => "EraChanged",
+                _ => "CommunityChronicle",
+            };
+            let mut groups = vec![(lineage, "community")];
+            if let Some(id) = other {
+                groups.push((id, "other"));
+            }
+            crate::history::social::record(
+                self.tick_count,
+                event_kind,
+                "tribe_chronicle",
+                crate::history::social::Evidence::StateTransition,
+                &[],
+                &groups,
+                || serde_json::json!({"chronicle_kind":kind,"name":self.lineage_names.get(lineage),"word":word,"place":place,"word_is_engine_annotation":true,"extinction_means_no_living_affiliated_members":kind=="extinct"}),
+            );
+        }
         let entry = ChronicleEntry {
             tick: self.tick_count,
             kind,
@@ -133,6 +155,7 @@ impl Simulation {
 
     /// A battle that has just begun: each side's history names the other and the place.
     pub(crate) fn chronicle_battle(&mut self, battle: &Battle) {
+        crate::history::social::battle(battle, self.tick_count, "BattleStarted");
         let kind = if matches!(battle.scale, BattleScale::Raid) {
             "raid"
         } else {

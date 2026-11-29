@@ -206,6 +206,14 @@ impl Simulation {
                         self.join_tribes_by_marriage(idx, pi);
                         self.organisms[idx].attracted_to = None;
                         self.organisms[pi].partner_id = Some(oid.clone());
+                        crate::history::social::pair(
+                            tc,
+                            "UnionFormed",
+                            "pairing.commit",
+                            &oid,
+                            &pid,
+                            crate::history::social::Evidence::StateTransition,
+                        );
                         self.organisms[pi].attracted_to = None;
                         self.organisms[idx].joy_ticks = (self.organisms[idx].joy_ticks + 500).min(1200);
                         self.organisms[pi].joy_ticks = (self.organisms[pi].joy_ticks + 500).min(1200);

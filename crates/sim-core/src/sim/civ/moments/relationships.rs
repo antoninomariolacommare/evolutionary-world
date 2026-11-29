@@ -69,6 +69,14 @@ pub(in crate::sim::civ) fn tick_grudge_recall(sim: &mut Simulation) {
                 }
             }
             if healed {
+                crate::history::social::pair(
+                    tick,
+                    "GrudgeReinterpreted",
+                    "relationships.grudge_recall",
+                    &me.id,
+                    fid,
+                    crate::history::social::Evidence::SubjectiveRecord,
+                );
                 me.log_life_rel(
                     tick,
                     "friendship",
@@ -231,6 +239,14 @@ pub(in crate::sim::civ) fn tick_arguments(sim: &mut Simulation) {
             let trust = sim.organisms[idx].org_trust.entry(other_id).or_insert(0.0);
             *trust = (*trust - 0.08).max(-1.0);
         }
+        crate::history::social::pair(
+            tick,
+            "InterpersonalConflict",
+            "relationships.argument",
+            &sim.organisms[i].id,
+            &sim.organisms[j].id,
+            crate::history::social::Evidence::StateTransition,
+        );
         push_event(
             &mut sim.events,
             tick,
@@ -301,6 +317,14 @@ pub(in crate::sim::civ) fn tick_reconciliations(sim: &mut Simulation) {
             let trust = sim.organisms[idx].org_trust.entry(other_id).or_insert(0.0);
             *trust = (*trust + 0.18).min(1.0);
         }
+        crate::history::social::pair(
+            tick,
+            "Reconciliation",
+            "relationships.reconcile",
+            &sim.organisms[i].id,
+            &sim.organisms[j].id,
+            crate::history::social::Evidence::StateTransition,
+        );
         push_event(
             &mut sim.events,
             tick,
@@ -349,6 +373,14 @@ pub(in crate::sim::civ) fn tick_separations(sim: &mut Simulation) {
         let lid = sim.organisms[i].lineage_id.clone();
         sim.organisms[i].partner_id = None;
         sim.organisms[j].partner_id = None;
+        crate::history::social::pair(
+            tick,
+            "UnionEnded",
+            "relationships.separation",
+            &sim.organisms[i].id,
+            &sim.organisms[j].id,
+            crate::history::social::Evidence::StateTransition,
+        );
         sim.organisms[i].comfort = (sim.organisms[i].comfort - 0.1).max(0.0);
         sim.organisms[j].comfort = (sim.organisms[j].comfort - 0.1).max(0.0);
         let bid = sim.organisms[j].id.clone();
@@ -458,6 +490,14 @@ pub(in crate::sim::civ) fn tick_weddings(sim: &mut Simulation) {
         let n1 = sim.organisms[*i].name.clone();
         let n2 = sim.organisms[*j].name.clone();
         headlines.push(format!("{} and {} pledged themselves to each other", n1, n2));
+        crate::history::social::pair(
+            tick,
+            "WeddingCelebrated",
+            "relationships.wedding_ceremony",
+            &sim.organisms[*i].id,
+            &sim.organisms[*j].id,
+            crate::history::social::Evidence::StateTransition,
+        );
         let elder_of_pair = if sim.organisms[*i].age >= sim.organisms[*j].age {
             *i
         } else {
@@ -646,5 +686,97 @@ pub(in crate::sim::civ) fn tick_teaching(sim: &mut Simulation) {
                 &format!("learned {} from an elder", name.replace('_', " ")),
             );
         }
+    }
+}
+
+#[cfg(test)]
+mod social_history_tests {
+    use super::*;
+    use crate::history::{observe_all, RecordedEvent};
+    fn social(
+        sim: &mut Simulation,
+        f: impl FnOnce(&mut Simulation),
+    ) -> Vec<crate::history::SocialObservation> {
+        observe_all(sim.tick_count, || f(sim))
+            .unwrap()
+            .1
+            .into_iter()
+            .filter_map(|e| {
+                if let RecordedEvent::Social(e) = e {
+                    Some(e)
+                } else {
+                    None
+                }
+            })
+            .collect()
+    }
+    fn couple() -> Simulation {
+        let mut sim = Simulation::new(42);
+        sim.organisms.truncate(2);
+        for (i, o) in sim.organisms.iter_mut().enumerate() {
+            o.id = format!("p{i}");
+            o.alive = true;
+            o.x = 50.;
+            o.y = 50.;
+            o.lineage_id = "group".into();
+            o.partner_id = Some(format!("p{}", 1 - i));
+            o.age = 2000;
+        }
+        sim
+    }
+    #[test]
+    fn wedding_is_not_pair_formation_and_separation_is_once() {
+        let mut sim = couple();
+        let sum: u64 = sim
+            .organisms
+            .iter()
+            .flat_map(|o| o.id.bytes())
+            .map(u64::from)
+            .sum();
+        sim.tick_count = (sum * 17 % 50) * 600;
+        let e = social(&mut sim, tick_weddings);
+        assert_eq!(e.iter().filter(|e| e.kind == "WeddingCelebrated").count(), 1);
+        assert!(!e.iter().any(|e| e.kind == "UnionFormed"));
+        sim.organisms[0].org_trust.insert("p1".into(), -1.);
+        sim.organisms[1].org_trust.insert("p0".into(), -1.);
+        let e = social(&mut sim, |s| {
+            for _ in 0..200 {
+                tick_separations(s);
+            }
+        });
+        assert_eq!(e.iter().filter(|e| e.kind == "UnionEnded").count(), 1);
+        assert!(sim.organisms.iter().all(|o| o.partner_id.is_none()));
+    }
+    #[test]
+    fn conflict_reconciliation_and_memory_reinterpretation_are_distinct() {
+        let mut sim = couple();
+        for o in &mut sim.organisms {
+            o.anger = 1.;
+            o.regret = 1.;
+            o.org_trust
+                .insert(format!("p{}", if o.id == "p0" { 1 } else { 0 }), -0.8);
+        }
+        assert!(social(&mut sim, |s| for _ in 0..200 {
+            tick_arguments(s);
+        })
+        .iter()
+        .any(|e| e.kind == "InterpersonalConflict"));
+        assert!(social(&mut sim, |s| for _ in 0..200 {
+            tick_reconciliations(s);
+        })
+        .iter()
+        .any(|e| e.kind == "Reconciliation"));
+        use crate::organism::memory::{MemoryEntry, MemoryKind};
+        sim.organisms[0].memories.entries.clear();
+        sim.organisms[0].memories.insert(
+            MemoryEntry::new(MemoryKind::Bond, "grudge", sim.tick_count)
+                .with_emotion(-2)
+                .with_salience(0.51)
+                .with_related("p1"),
+        );
+        sim.organisms[0].org_trust.insert("p1".into(), 0.4);
+        let e = social(&mut sim, tick_grudge_recall);
+        assert!(e.iter().any(|e| e.kind == "GrudgeReinterpreted"
+            && e.evidence == crate::history::social::Evidence::SubjectiveRecord));
     }
 }

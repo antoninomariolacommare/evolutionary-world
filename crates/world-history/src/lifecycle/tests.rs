@@ -10,6 +10,7 @@ fn events(dir: &Path) -> Vec<crate::EventRow> {
     Reader::open(dir).unwrap().events(None, None, 1000).unwrap()
 }
 fn legacy(dir: &Path, engine: &str) {
+    crate::tests::legacy_vital_fixture(dir);
     let conn = Connection::open(dir.join("world.sqlite")).unwrap();
     conn.execute_batch(
         "DROP TRIGGER batches_no_append_after_conclusion; DROP TABLE lifecycle; PRAGMA user_version=1;",

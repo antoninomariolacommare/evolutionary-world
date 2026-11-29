@@ -6,6 +6,8 @@
 use crate::organism::organism::Organism;
 use serde::{Deserialize, Serialize};
 use std::cell::RefCell;
+pub mod social;
+pub use social::{RecordedEvent, SocialObservation};
 
 pub const MAX_BATCH_EVENTS: usize = 65_536;
 pub const MAX_BATCH_BYTES: usize = 16 * 1024 * 1024;
@@ -73,7 +75,7 @@ pub struct Observation {
 #[derive(Default)]
 struct Buffer {
     tick: u64,
-    events: Vec<Observation>,
+    events: Vec<RecordedEvent>,
     bytes: usize,
     overflow: bool,
 }
@@ -82,6 +84,22 @@ thread_local! { static COLLECTOR: RefCell<Option<Buffer>> = const { RefCell::new
 /// Capture a single serial engine operation, including repeated transitions within it.
 /// Overflow is an error, never a partially successful historical recording.
 pub fn observe<T>(tick: u64, operation: impl FnOnce() -> T) -> Result<(T, Vec<Observation>), String> {
+    observe_all(tick, operation).map(|(value, events)| {
+        (
+            value,
+            events
+                .into_iter()
+                .filter_map(|e| match e {
+                    RecordedEvent::Vital(v) => Some(v),
+                    RecordedEvent::Social(_) => None,
+                })
+                .collect(),
+        )
+    })
+}
+
+/// Complete ordered observer stream, sharing the original collector limits.
+pub fn observe_all<T>(tick: u64, operation: impl FnOnce() -> T) -> Result<(T, Vec<RecordedEvent>), String> {
     COLLECTOR.with(|c| {
         let mut c = c.borrow_mut();
         if c.is_some() {
@@ -131,7 +149,7 @@ pub(crate) fn emit(o: &Organism, tick: u64, kind: VitalKind, source: &str, reaso
         let e = Observation {
             payload_version: 1,
             tick,
-            kind,
+            kind: kind.clone(),
             source: source.into(),
             individual: Individual::from(o),
             reason: reason.map(str::to_owned),
@@ -144,8 +162,9 @@ pub(crate) fn emit(o: &Organism, tick: u64, kind: VitalKind, source: &str, reaso
             return;
         }
         b.bytes += size;
-        b.events.push(e);
+        b.events.push(RecordedEvent::Vital(e));
     });
+    social::vital_context(o, tick, &kind, source);
 }
 
 /// The initial census asserts only what is present at the observation boundary.
@@ -177,4 +196,25 @@ mod tests;
 
 pub(crate) fn observation_tick() -> u64 {
     COLLECTOR.with(|c| c.borrow().as_ref().map_or(0, |b| b.tick))
+}
+
+/// Is observation enabled on this serial mutation thread?
+pub(crate) fn enabled() -> bool {
+    COLLECTOR.with(|c| c.borrow().is_some())
+}
+
+pub fn observe_world(sim: &crate::sim::simulation::Simulation) -> Result<Vec<RecordedEvent>, String> {
+    observe_all(sim.tick_count, || {
+        for o in &sim.organisms {
+            emit(
+                o,
+                sim.tick_count,
+                VitalKind::IndividualObserved,
+                "archive.initial_census",
+                None,
+            );
+        }
+        social::baseline(sim);
+    })
+    .map(|(_, e)| e)
 }

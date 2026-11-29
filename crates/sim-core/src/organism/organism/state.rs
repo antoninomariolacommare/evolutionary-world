@@ -150,6 +150,14 @@ impl Organism {
                 }
             }
             self.friends.insert(id.to_string(), name.to_string());
+            crate::history::social::pair(
+                tick,
+                "FriendshipAcknowledged",
+                "organism.add_friend",
+                &self.id,
+                id,
+                crate::history::social::Evidence::SubjectiveRecord,
+            );
             self.log_life_rel(
                 tick,
                 "friendship",

@@ -148,6 +148,15 @@ pub(super) fn tick_governments(sim: &mut Simulation) {
             }
         }
         if existing != Some(target_kind) {
+            crate::history::social::record(
+                sim.tick_count,
+                "GovernmentChanged",
+                "politics.government",
+                crate::history::social::Evidence::StateTransition,
+                &[],
+                &[(lid.as_str(), "community")],
+                || serde_json::json!({"from":existing,"to":target_kind}),
+            );
             if let Some(government) = sim.governments.get_mut(lid) {
                 government.transition_to(target_kind, sim.tick_count);
             } else {
@@ -384,6 +393,15 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
         }
 
         if let Some(g) = sim.governments.get_mut(lid) {
+            crate::history::social::leadership(
+                tick,
+                "politics.succession",
+                lid,
+                g.leader_id.as_deref(),
+                Some(&leader_id),
+                &g.council_ids,
+                &council_ids,
+            );
             g.leader_id = Some(leader_id);
             g.council_ids = council_ids;
         }
@@ -394,5 +412,46 @@ pub(super) fn pick_leaders(sim: &mut Simulation, lineages: &[String]) {
         while sim.headlines.len() > 80 {
             sim.headlines.pop_front();
         }
+    }
+}
+
+#[cfg(test)]
+mod social_history_tests {
+    use super::*;
+    #[test]
+    fn leadership_records_office_transition_not_temporary_flag_reset() {
+        let mut sim = Simulation::new(42);
+        sim.organisms.truncate(1);
+        for o in &mut sim.organisms {
+            o.alive = true;
+            o.max_age = 5000;
+            o.age = 2500;
+            o.lineage_id = "group".into();
+        }
+        sim.governments.insert(
+            "group".into(),
+            Government::new("group".into(), GovernmentKind::Chiefdom, 0),
+        );
+        let (_, events) = crate::history::observe_all(0, || {
+            pick_leaders(&mut sim, &["group".into()]);
+            pick_leaders(&mut sim, &["group".into()]);
+        })
+        .unwrap();
+        let events: Vec<_> = events
+            .into_iter()
+            .filter_map(|e| {
+                if let crate::history::RecordedEvent::Social(e) = e {
+                    Some(e)
+                } else {
+                    None
+                }
+            })
+            .collect();
+        assert_eq!(events.iter().filter(|e| e.kind == "LeadershipChanged").count(), 1);
+        assert_eq!(events[0].communities[0].id, "group");
+        assert_eq!(
+            events[0].individuals[0].id,
+            sim.governments["group"].leader_id.as_ref().unwrap().as_str()
+        );
     }
 }

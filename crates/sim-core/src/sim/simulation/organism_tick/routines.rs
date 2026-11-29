@@ -102,6 +102,14 @@ impl Simulation {
                     })
                     .unwrap_or_else(|| "partner".to_string());
                 let tc = self.tick_count;
+                crate::history::social::pair(
+                    tc,
+                    "UnionEnded",
+                    "routines.partner_unavailable",
+                    &self.organisms[idx].id,
+                    &pid,
+                    crate::history::social::Evidence::StateTransition,
+                );
                 self.organisms[idx].partner_id = None;
                 self.organisms[idx].grief_ticks = (self.organisms[idx].grief_ticks + 120).min(300);
                 self.organisms[idx].log_life_rel(

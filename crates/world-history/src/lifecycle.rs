@@ -161,7 +161,10 @@ impl Store {
         let mut rows = batches.query([])?;
         let mut previous = "origin".to_owned();
         let mut expected = 0u64;
-        let mut events = self.conn.prepare("SELECT ordinal,tick,kind,subject_id,payload_version,source,payload FROM events WHERE seq=? ORDER BY ordinal")?;
+        let social = crate::social::supported(&self.conn)?;
+        let mut events = self.conn.prepare(if social {
+            "SELECT ordinal,tick,kind,subject_id,payload_version,source,payload,'vital' AS domain FROM events WHERE seq=?1 UNION ALL SELECT ordinal,tick,kind,'',payload_version,source,payload,'social' FROM social_events WHERE seq=?1 ORDER BY ordinal"
+        } else {"SELECT ordinal,tick,kind,subject_id,payload_version,source,payload,'vital' AS domain FROM events WHERE seq=? ORDER BY ordinal"})?;
         while let Some(row) = rows.next()? {
             let seq: i64 = row.get(0)?;
             let tick: i64 = row.get(1)?;
@@ -185,15 +188,36 @@ impl Store {
                 {
                     return Err(fail("oversized history batch"));
                 }
-                let observation: sim_core::history::Observation = serde_json::from_str(&payload)?;
+                let observation: sim_core::history::RecordedEvent = serde_json::from_str(&payload)?;
+                let (kind, subject, version, source, domain) = match &observation {
+                    sim_core::history::RecordedEvent::Vital(v) => (
+                        serde_json::to_value(&v.kind)?.as_str().unwrap().to_owned(),
+                        v.individual.id.clone(),
+                        v.payload_version,
+                        v.source.as_str(),
+                        "vital",
+                    ),
+                    sim_core::history::RecordedEvent::Social(v) => {
+                        crate::social::validate(v)?;
+                        crate::social::verify_event_projection(&self.conn, seq, e.get(0)?, v)?;
+                        (
+                            v.kind.clone(),
+                            String::new(),
+                            v.payload_version,
+                            v.source.as_str(),
+                            "social",
+                        )
+                    }
+                };
                 if e.get::<_, i64>(0)? != payloads.len() as i64
                     || e.get::<_, i64>(1)? != tick
-                    || observation.tick != tick as u64
-                    || observation.payload_version != 1
+                    || observation.tick() != tick as u64
+                    || version != 1
                     || e.get::<_, i64>(4)? != 1
-                    || e.get::<_, String>(3)? != observation.individual.id
-                    || e.get::<_, String>(5)? != observation.source
-                    || serde_json::to_value(&observation.kind)? != e.get::<_, String>(2)?
+                    || e.get::<_, String>(3)? != subject
+                    || e.get::<_, String>(5)? != source
+                    || e.get::<_, String>(2)? != kind
+                    || e.get::<_, String>(7)? != domain
                 {
                     return Err(fail("historical event projection mismatch"));
                 }
@@ -233,6 +257,7 @@ impl Store {
         if projections_bad {
             return Err(fail("historical identity/genealogy projection mismatch"));
         }
+        crate::social::verify_projection(&self.conn)?;
         Ok(())
     }
 }

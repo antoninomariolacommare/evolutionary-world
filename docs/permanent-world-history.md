@@ -157,3 +157,7 @@ available. Existing archives are not automatically upgraded across engine change
 
 Actual checks and measurements for this implementation are reported separately in
 `docs/validation/permanent-world-history.md` and in its pull request.
+
+The subsequent [social-history module](social-history.md) adds versioned social
+and community observations for new archives while retaining read access to these
+original vital histories.

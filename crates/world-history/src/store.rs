@@ -2,6 +2,7 @@ use crate::{digest, engine_id, fail, integer, Result};
 use fs2::FileExt;
 use rusqlite::{params, Connection, OpenFlags, OptionalExtension};
 use serde::{Deserialize, Serialize};
+use sim_core::history::RecordedEvent;
 use sim_core::history::{Observation, VitalKind, MAX_BATCH_BYTES, MAX_BATCH_EVENTS, MAX_EVENT_BYTES};
 use std::{
     fs::{self, File, OpenOptions},
@@ -9,7 +10,7 @@ use std::{
     time::{SystemTime, UNIX_EPOCH},
 };
 
-pub(crate) const SCHEMA: i64 = 2;
+pub(crate) const SCHEMA: i64 = 3;
 pub const MAX_PAGE: usize = 1000;
 
 /// One owner for the entire run, not merely one lock per SQLite transaction.
@@ -47,14 +48,14 @@ fn configure(conn: &Connection) -> Result<()> {
 }
 pub(crate) fn schema(conn: &Connection) -> Result<()> {
     let version: i64 = conn.pragma_query_value(None, "user_version", |r| r.get(0))?;
-    if version != 1 && version != SCHEMA {
+    if !(1..=SCHEMA).contains(&version) {
         return Err(fail(format!(
             "unsupported history schema {version}; expected {SCHEMA}"
         )));
     }
     Ok(())
 }
-fn page_limit(limit: usize) -> Result<i64> {
+pub(crate) fn page_limit(limit: usize) -> Result<i64> {
     if !(1..=MAX_PAGE).contains(&limit) {
         return Err(fail("page limit must be 1..=1000"));
     }
@@ -91,6 +92,7 @@ impl Store {
         let tx = conn.transaction()?;
         tx.execute_batch(include_str!("schema.sql"))?;
         tx.execute_batch(include_str!("lifecycle.sql"))?;
+        tx.execute_batch(include_str!("social.sql"))?;
         tx.execute(
             "INSERT INTO archive_meta VALUES (1, ?, ?, ?, ?, ?)",
             params![world_id, timeline_id, engine_id(), integer(tick)?, origin],
@@ -179,15 +181,35 @@ impl Store {
 
     /// An identical retry is a no-op; even a zero-event tick is a durable batch.
     pub fn append(&mut self, seq: u64, tick: u64, events: &[Observation]) -> Result<()> {
+        if events.len() > MAX_BATCH_EVENTS {
+            return Err(fail("event batch too large"));
+        }
+        let events: Vec<_> = events.iter().cloned().map(RecordedEvent::Vital).collect();
+        self.append_recorded(seq, tick, &events)
+    }
+    pub fn append_recorded(&mut self, seq: u64, tick: u64, events: &[RecordedEvent]) -> Result<()> {
         self.ensure_not_concluded()?;
+        let social = crate::social::supported(&self.conn)?;
         if events.len() > MAX_BATCH_EVENTS {
             return Err(fail("event batch too large"));
         }
         let mut payloads = Vec::with_capacity(events.len());
         let mut bytes = 0usize;
         for event in events {
-            if event.payload_version != 1 || event.tick != tick || event.individual.id.is_empty() {
-                return Err(fail("invalid observation version/tick/identity"));
+            if event.tick() != tick {
+                return Err(fail("invalid observation tick"));
+            }
+            match event {
+                RecordedEvent::Vital(e) if e.payload_version != 1 || e.individual.id.is_empty() => {
+                    return Err(fail("invalid vital observation"))
+                }
+                RecordedEvent::Social(e) => {
+                    if !social {
+                        return Err(fail("social schema required"));
+                    }
+                    crate::social::validate(e)?;
+                }
+                _ => {}
             }
             let payload = serde_json::to_string(event)?;
             if payload.len() > MAX_EVENT_BYTES {
@@ -217,7 +239,7 @@ impl Store {
             }
             let mut stmt = self
                 .conn
-                .prepare("SELECT payload FROM events WHERE seq=? ORDER BY ordinal")?;
+                .prepare(if social {"SELECT payload FROM (SELECT ordinal,payload FROM events WHERE seq=?1 UNION ALL SELECT ordinal,payload FROM social_events WHERE seq=?1) ORDER BY ordinal"} else {"SELECT payload FROM events WHERE seq=? ORDER BY ordinal"})?;
             let old = stmt
                 .query_map([integer(seq)?], |r| r.get::<_, String>(0))?
                 .collect::<rusqlite::Result<Vec<_>>>()?;
@@ -233,7 +255,26 @@ impl Store {
             "INSERT INTO batches VALUES (?,?,?,?)",
             params![integer(seq)?, integer(tick)?, hash, events.len() as i64],
         )?;
-        for (ordinal, (e, payload)) in events.iter().zip(&payloads).enumerate() {
+        for (ordinal, (event, payload)) in events.iter().zip(&payloads).enumerate() {
+            let e = match event {
+                RecordedEvent::Vital(e) => e,
+                RecordedEvent::Social(e) => {
+                    tx.execute(
+                        "INSERT INTO social_events VALUES (?,?,?,?,?,?,?)",
+                        params![
+                            integer(seq)?,
+                            ordinal as i64,
+                            integer(tick)?,
+                            e.kind,
+                            e.payload_version,
+                            e.source,
+                            payload
+                        ],
+                    )?;
+                    crate::social::project(&tx, seq, ordinal, e)?;
+                    continue;
+                }
+            };
             if e.kind == VitalKind::IndividualObserved {
                 let exists: bool = tx.query_row(
                     "SELECT EXISTS(SELECT 1 FROM individuals WHERE id=?)",

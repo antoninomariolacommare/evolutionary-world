@@ -66,6 +66,17 @@ pub(super) fn treaty_kind_priority(kind: TreatyKind) -> u8 {
 /// and load callers can report or test repairs without reimplementing them.
 pub fn consolidate_treaties(treaties: &mut Vec<Treaty>, tick: u64) -> usize {
     let before = treaties.len();
+    if crate::history::enabled() {
+        for t in treaties.iter().filter(|t| {
+            !t.lineage_a.is_empty()
+                && !t.lineage_b.is_empty()
+                && t.lineage_a != t.lineage_b
+                && t.signed_tick < t.expires_tick
+                && t.expires_tick <= tick
+        }) {
+            crate::history::social::treaty(t, tick, "TreatyExpired", "treaties.expiry");
+        }
+    }
     treaties.retain(|treaty| {
         !treaty.lineage_a.is_empty()
             && !treaty.lineage_b.is_empty()
@@ -157,6 +168,14 @@ pub fn establish_treaty(
         return false;
     }
 
+    let history_previous = crate::history::enabled()
+        .then(|| {
+            treaties
+                .iter()
+                .find(|t| treaty_matches_lineages(t, lineage_a, lineage_b) && t.expires_tick > signed_tick)
+                .cloned()
+        })
+        .flatten();
     let active_same_kind_expiry = treaties
         .iter()
         .filter(|treaty| {
@@ -182,6 +201,25 @@ pub fn establish_treaty(
     if active_same_kind_expiry.is_none() {
         update_reciprocal_lineage_attitudes(organisms, lineage_a, lineage_b, treaty_attitude_bonus(kind));
     }
+    if crate::history::enabled() {
+        if let Some(current) = treaties
+            .iter()
+            .find(|t| treaty_matches_lineages(t, lineage_a, lineage_b))
+        {
+            if history_previous.as_ref() != Some(current) {
+                crate::history::social::treaty(
+                    current,
+                    signed_tick,
+                    if history_previous.is_some() {
+                        "TreatyRenewed"
+                    } else {
+                        "TreatyEstablished"
+                    },
+                    "treaties.establish",
+                );
+            }
+        }
+    }
     true
 }
 
@@ -201,6 +239,23 @@ pub fn declare_hostilities(
 
     consolidate_treaties(treaties, tick);
     let before = treaties.len();
+    if crate::history::enabled() {
+        for t in treaties
+            .iter()
+            .filter(|t| treaty_matches_lineages(t, lineage_a, lineage_b))
+        {
+            crate::history::social::treaty(t, tick, "TreatyBroken", "treaties.hostilities");
+        }
+    }
+    crate::history::social::record(
+        tick,
+        "HostilitiesDeclared",
+        "treaties.hostilities",
+        crate::history::social::Evidence::StateTransition,
+        &[],
+        &[(lineage_a, "initiator"), (lineage_b, "target")],
+        || serde_json::json!({}),
+    );
     treaties.retain(|treaty| !treaty_matches_lineages(treaty, lineage_a, lineage_b));
     let invalidated = before - treaties.len();
     cap_reciprocal_lineage_attitudes(organisms, lineage_a, lineage_b, -attitude_penalty.abs());

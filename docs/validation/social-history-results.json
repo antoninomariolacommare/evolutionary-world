@@ -1,0 +1,399 @@
+{
+  "seed": 42,
+  "interrupted_durable_tick": 716,
+  "checkpoint_sha256_6100": "99777e876c1af6762e9765143d2ab8628d2a91da5c650bb2edfd48c609233b30",
+  "checks": {
+    "complete_checkpoint_and_rng_equal": true,
+    "complete_history_and_hash_chain_equal": true,
+    "real_sigkill_tail_recovered": true,
+    "cli_complete_cursor_without_duplicates": true,
+    "conclusion_preserves_all_events_and_checkpoint": true,
+    "concluded_social_queries_work": true
+  },
+  "growth": [
+    {
+      "tick": 6100,
+      "sqlite_bytes": 1748992,
+      "archive_bytes": 68482287,
+      "batches": 6101,
+      "vital_counts": {
+        "IndividualBorn": 149,
+        "IndividualDied": 3,
+        "IndividualObserved": 354,
+        "PregnancyEnded": 1
+      },
+      "social_counts": {
+        "BattleEnded": 6,
+        "BattleStarted": 7,
+        "CommunityChronicle": 33,
+        "CommunityExtinct": 5,
+        "CommunityFormed": 1,
+        "CommunityObserved": 12,
+        "CommunitySplit": 17,
+        "EraChanged": 26,
+        "FriendshipAcknowledged": 514,
+        "GovernmentChanged": 28,
+        "LeadershipChanged": 3,
+        "MembershipChanged": 85,
+        "MembershipInactive": 3,
+        "MembershipObserved": 277,
+        "TreatyEstablished": 20,
+        "TreatyExpired": 2,
+        "UnionEnded": 2,
+        "UnionFormed": 87,
+        "WeddingCelebrated": 3
+      },
+      "evidence_counts": {
+        "observed_state": 289,
+        "state_transition": 328,
+        "subjective_record": 514
+      },
+      "communities": 30
+    },
+    {
+      "tick": 60000,
+      "sqlite_bytes": 14454784,
+      "archive_bytes": 122420453,
+      "batches": 60001,
+      "vital_counts": {
+        "IndividualBorn": 1085,
+        "IndividualDied": 878,
+        "IndividualObserved": 1399,
+        "PregnancyEnded": 171
+      },
+      "social_counts": {
+        "BattleEnded": 135,
+        "BattleStarted": 135,
+        "CommunityChronicle": 110,
+        "CommunityExtinct": 15,
+        "CommunityFormed": 1,
+        "CommunityObserved": 12,
+        "CommunitySplit": 17,
+        "EraChanged": 289,
+        "FriendshipAcknowledged": 5042,
+        "GovernmentChanged": 111,
+        "HostilitiesDeclared": 1,
+        "LeaderDied": 113,
+        "LeadershipChanged": 272,
+        "MembershipChanged": 112,
+        "MembershipInactive": 878,
+        "MembershipObserved": 1213,
+        "TreatyEstablished": 206,
+        "TreatyExpired": 175,
+        "TreatyRenewed": 1,
+        "UnionEnded": 676,
+        "UnionFormed": 791,
+        "WeddingCelebrated": 41
+      },
+      "evidence_counts": {
+        "observed_state": 1225,
+        "state_transition": 4079,
+        "subjective_record": 5042
+      },
+      "communities": 30
+    }
+  ],
+  "removed_deceased_count": 249,
+  "extinct_community_events": 15,
+  "removed_individual_example": "003af61f",
+  "legacy": [
+    {
+      "archive_schema": 1,
+      "state": "SUSPENDED",
+      "engine_matches": false,
+      "bytes_unchanged": true
+    },
+    {
+      "archive_schema": 2,
+      "state": "CONCLUDED",
+      "engine_matches": false,
+      "bytes_unchanged": true
+    }
+  ],
+  "base_commit": "361d451ae3dc20cf129e3b8bf7ac07640dae1d97",
+  "date": "2026-11-29",
+  "binary_sha256": "0e8bd177ddc7ca8d33e4aeecf5e3288d416645526b597b12b01a8f320ff4bdfd",
+  "engine_id": "47c0688c0b90f88866813db62d7882a9294cb8705c5cc1c8588bc1bb024145b0:parallel",
+  "final_state": "CONCLUDED",
+  "automated_checks": {
+    "workspace": {
+      "command": "cargo test --release --locked --workspace --no-fail-fast",
+      "passed": 1225,
+      "failed": 0,
+      "ignored": 2,
+      "suites": [
+        {
+          "name": "headless",
+          "passed": 11,
+          "ignored": 0
+        },
+        {
+          "name": "sim-core",
+          "passed": 1152,
+          "ignored": 1
+        },
+        {
+          "name": "server",
+          "passed": 33,
+          "ignored": 1
+        },
+        {
+          "name": "world-history",
+          "passed": 29,
+          "ignored": 0
+        }
+      ]
+    },
+    "clippy": "passed",
+    "rustfmt": "passed",
+    "git_diff_check": "passed",
+    "release_headless_build": "passed",
+    "wasm_compile_only": "passed",
+    "desktop_tests": "not rerun; desktop unchanged, local dependencies absent"
+  },
+  "natural_consistency": {
+    "union_formations": 791,
+    "union_endings": 676,
+    "weddings": 41,
+    "membership_changes": 112,
+    "consistency_problems": [],
+    "unindexed_natural_people": 0
+  },
+  "natural_details": {
+    "observed_individuals": 1399,
+    "highest_engine_generation": 5,
+    "social_sources": {
+      "archive.initial_census": 132,
+      "government.offices": 22,
+      "growth.delivery": 1085,
+      "mortality": 913,
+      "mortality.widow": 448,
+      "organism.add_friend": 5042,
+      "pairing.commit": 787,
+      "politics.government": 111,
+      "politics.succession": 250,
+      "refugees.accepted": 27,
+      "relationships.wedding_ceremony": 41,
+      "routines.partner_unavailable": 228,
+      "spawn.arrival": 8,
+      "spawn.arrival_pair": 4,
+      "spawn.split": 85,
+      "treaties.establish": 207,
+      "treaties.expiry": 175,
+      "treaties.hostilities": 1,
+      "tribe_chronicle": 432,
+      "warfare.battle": 348
+    },
+    "sqlite_integrity_check": "ok"
+  },
+  "queries": {
+    "6100": {
+      "social": {
+        "rows": 7,
+        "median_ms": 1.641,
+        "min_ms": 1.622,
+        "max_ms": 3.394
+      },
+      "shared": {
+        "rows": 3,
+        "median_ms": 1.64,
+        "min_ms": 1.601,
+        "max_ms": 1.841
+      },
+      "memberships": {
+        "rows": 2,
+        "median_ms": 1.717,
+        "min_ms": 1.628,
+        "max_ms": 1.966
+      },
+      "community": {
+        "rows": 15,
+        "median_ms": 1.723,
+        "min_ms": 1.588,
+        "max_ms": 2.114
+      },
+      "between": {
+        "rows": 1,
+        "median_ms": 1.581,
+        "min_ms": 1.507,
+        "max_ms": 1.709
+      },
+      "conflicts": {
+        "rows": 20,
+        "median_ms": 1.734,
+        "min_ms": 1.641,
+        "max_ms": 1.848
+      },
+      "communities": {
+        "rows": 20,
+        "median_ms": 1.651,
+        "min_ms": 1.378,
+        "max_ms": 2.527
+      }
+    },
+    "60000": {
+      "social": {
+        "rows": 9,
+        "median_ms": 1.93,
+        "min_ms": 1.568,
+        "max_ms": 2.136
+      },
+      "shared": {
+        "rows": 4,
+        "median_ms": 1.557,
+        "min_ms": 1.505,
+        "max_ms": 1.967
+      },
+      "memberships": {
+        "rows": 3,
+        "median_ms": 1.745,
+        "min_ms": 1.497,
+        "max_ms": 1.922
+      },
+      "community": {
+        "rows": 20,
+        "median_ms": 1.809,
+        "min_ms": 1.644,
+        "max_ms": 2.118
+      },
+      "between": {
+        "rows": 2,
+        "median_ms": 1.713,
+        "min_ms": 1.659,
+        "max_ms": 1.814
+      },
+      "conflicts": {
+        "rows": 20,
+        "median_ms": 1.943,
+        "min_ms": 1.906,
+        "max_ms": 2.267
+      },
+      "communities": {
+        "rows": 20,
+        "median_ms": 1.565,
+        "min_ms": 1.389,
+        "max_ms": 1.602
+      }
+    },
+    "explain_sqlite_version": "3.53.1",
+    "query_plan": [
+      "SEARCH anchor USING COVERING INDEX social_party_history (scope=? AND id=? AND (seq,ordinal)>(?,?))",
+      "SEARCH s USING INDEX sqlite_autoindex_social_events_1 (seq=? AND ordinal=?)"
+    ],
+    "parameters": {
+      "individual": "09cf3a87",
+      "other_individual": "09e61857",
+      "community": "8e6b9ecd",
+      "other_community": "daede9ab",
+      "limit": 20,
+      "repetitions": 5,
+      "includes_process_startup": true,
+      "controlled_cache": false
+    }
+  },
+  "invalid_cli_cases": [
+    {
+      "arguments": [
+        "social",
+        "--after-seq",
+        "1"
+      ],
+      "exit": 2,
+      "error": "history: both event cursor fields are required"
+    },
+    {
+      "arguments": [
+        "social",
+        "--limit",
+        "1001"
+      ],
+      "exit": 2,
+      "error": "history: page limit must be 1..=1000"
+    },
+    {
+      "arguments": [
+        "shared",
+        "--first",
+        "same",
+        "--second",
+        "same"
+      ],
+      "exit": 2,
+      "error": "history: choose two distinct individuals"
+    },
+    {
+      "arguments": [
+        "between",
+        "--first",
+        "same",
+        "--second",
+        "same"
+      ],
+      "exit": 2,
+      "error": "history: choose two distinct communities"
+    },
+    {
+      "arguments": [
+        "memberships"
+      ],
+      "exit": 2,
+      "error": "history: missing --individual"
+    },
+    {
+      "arguments": [
+        "community"
+      ],
+      "exit": 2,
+      "error": "history: missing --id"
+    },
+    {
+      "arguments": [
+        "social",
+        "--limit",
+        "0"
+      ],
+      "exit": 2,
+      "error": "history: page limit must be 1..=1000"
+    },
+    {
+      "arguments": [
+        "social",
+        "--unknown",
+        "value"
+      ],
+      "exit": 2,
+      "error": "history: unsupported or duplicate option --unknown"
+    }
+  ],
+  "run_durations": [
+    {
+      "command": [
+        "history",
+        "resume"
+      ],
+      "seconds": 48.5608
+    },
+    {
+      "command": [
+        "history",
+        "create"
+      ],
+      "seconds": 47.4905
+    },
+    {
+      "command": [
+        "--seed",
+        "42"
+      ],
+      "seconds": 40.9459
+    },
+    {
+      "command": [
+        "history",
+        "resume"
+      ],
+      "seconds": 926.0926
+    }
+  ],
+  "conclusion_seconds": 0.3418
+}

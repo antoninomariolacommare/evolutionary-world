@@ -198,6 +198,25 @@ impl Organism {
         }
     }
 
+    /// Rank current action values symmetrically. Exact and generalized states
+    /// share a budget. A trace referencing an evicted row is skipped by TD.
+    pub(super) fn prune_q_rows(&mut self, keep: usize) {
+        if self.q_table.len() <= keep {
+            return;
+        }
+        let mut ranked: Vec<_> = self
+            .q_table
+            .drain(..)
+            .map(|(key, row)| {
+                let score = row.iter().map(|(_, q)| q.abs()).fold(0.0, f32::max);
+                (score, key, row)
+            })
+            .collect();
+        ranked.sort_unstable_by(|a, b| b.0.total_cmp(&a.0).then_with(|| a.1.cmp(&b.1)));
+        self.q_table
+            .extend(ranked.into_iter().take(keep).map(|(_, key, row)| (key, row)));
+    }
+
     pub fn trim_cognitive_state(&mut self, critical: bool) {
         fn trim_mem(mem: &mut FxHashMap<(i32, i32), f32>, keep: usize) {
             if mem.len() > keep {
@@ -216,17 +235,7 @@ impl Organism {
         trim_mem(&mut self.water_memory, water_keep);
         trim_mem(&mut self.danger_memory, danger_keep);
 
-        if self.q_table.len() > q_keep {
-            let mut entries: Vec<(String, QRow)> = self.q_table.drain(..).collect();
-            entries.sort_unstable_by(|a, b| {
-                let strength = |row: &QRow| row.iter().map(|(_, value)| value.abs()).fold(0.0f32, f32::max);
-                strength(&b.1)
-                    .partial_cmp(&strength(&a.1))
-                    .unwrap_or(std::cmp::Ordering::Equal)
-            });
-            entries.truncate(q_keep);
-            self.q_table.extend(entries);
-        }
+        self.prune_q_rows(q_keep);
         for row in self.q_table.values_mut() {
             row.shrink_to_fit();
         }

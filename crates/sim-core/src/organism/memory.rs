@@ -79,6 +79,18 @@ impl MemoryEntry {
         }
     }
 
+    /// Repetition of the same attributed experience. Unattributed records can
+    /// contain names (including several witnesses), so identical prose cannot
+    /// establish that they refer to the same person. Keep formation time on
+    /// reinforcement; intensity matters to both decay and grudge recall.
+    fn reinforces(&self, previous: &Self) -> bool {
+        self.related_id.as_deref().is_some_and(|id| !id.is_empty())
+            && self.related_id == previous.related_id
+            && self.kind == previous.kind
+            && self.emotion == previous.emotion
+            && self.text == previous.text
+    }
+
     pub fn with_emotion(mut self, emotion: i8) -> Self {
         self.emotion = emotion.clamp(-3, 3);
         self
@@ -115,7 +127,7 @@ impl MemoryStore {
             let n = self.entries.len();
             let start = n.saturating_sub(Self::DEDUP_WINDOW);
             for existing in self.entries[start..].iter_mut() {
-                if existing.kind == e.kind && existing.text == e.text {
+                if e.reinforces(existing) {
                     existing.salience = (existing.salience + e.salience * 0.5).min(1.0);
                     existing.recall_count = existing.recall_count.saturating_add(1);
                     return;
@@ -256,10 +268,44 @@ mod tests {
     #[test]
     fn insert_deduplicates_episodes() {
         let mut store = MemoryStore::default();
-        store.insert(MemoryEntry::new(MemoryKind::Episode, "saw a wolf", 100));
-        store.insert(MemoryEntry::new(MemoryKind::Episode, "saw a wolf", 200));
+        store.insert(MemoryEntry::new(MemoryKind::Episode, "went hunting with Alex", 100).with_related("a"));
+        store.insert(MemoryEntry::new(MemoryKind::Episode, "went hunting with Alex", 200).with_related("a"));
         assert_eq!(store.entries.len(), 1);
         assert!(store.entries[0].recall_count >= 1);
+    }
+
+    #[test]
+    fn identical_words_preserve_identity_emotion_and_first_formation_time() {
+        let mut store = MemoryStore::default();
+        for (tick, id, emotion) in [
+            (1, Some("a"), -2),
+            (2, Some("b"), -2),
+            (3, Some("a"), 2),
+            (4, Some("a"), 1),
+            (5, None, 1),
+            (6, None, 1),
+            (7, Some("a"), -2),
+        ] {
+            let mut entry = MemoryEntry::new(MemoryKind::Bond, "Alex spoke", tick).with_emotion(emotion);
+            entry.related_id = id.map(String::from);
+            store.insert(entry);
+        }
+        let actual: Vec<_> = store
+            .entries
+            .iter()
+            .map(|m| (m.tick_formed, m.related_id.as_deref(), m.emotion, m.recall_count))
+            .collect();
+        assert_eq!(
+            actual,
+            [
+                (1, Some("a"), -2, 1),
+                (2, Some("b"), -2, 0),
+                (3, Some("a"), 2, 0),
+                (4, Some("a"), 1, 0),
+                (5, None, 1, 0),
+                (6, None, 1, 0)
+            ]
+        );
     }
 
     #[test]

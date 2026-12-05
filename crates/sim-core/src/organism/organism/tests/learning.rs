@@ -204,3 +204,34 @@ fn similar_states_share_experience_but_changed_hazards_do_not() {
     assert!(org.q_table[&shared].get_q(24) > 0.1);
     assert!(!org.q_table.contains_key(&generalization_key(&hazardous).unwrap()));
 }
+
+#[test]
+fn repeated_pruning_keeps_signed_extremes_and_breaks_ties_by_key() {
+    for reverse in [false, true] {
+        let mut o = learning_test_org(0.5, 0.5, 0.5, 0.5);
+        o.q_table.clear(); // The shared learning fixture seeds a bootstrap row.
+        for round in 0..3 {
+            for j in 0..128 {
+                let i = if reverse { 127 - j } else { j };
+                o.q_table.insert(format!("tie-{i:03}"), vec![(1, 0.1)]);
+            }
+            o.q_table.insert("strong".into(), vec![(2, -1.), (3, 0.02)]);
+            o.q_table.insert("~coarse".into(), vec![(1, 1.)]);
+            o.learning_trace = vec![("tie-127".into(), 1)];
+            o.decay_memory(100 * (round + 1));
+            assert_eq!(o.q_table.len(), 80);
+            assert!(o.q_table.contains_key("tie-077"));
+            assert!(!o.q_table.contains_key("tie-078"));
+            for (critical, cap) in [(false, 64), (true, 32)] {
+                o.trim_cognitive_state(critical);
+                assert_eq!(o.q_table.len(), cap);
+                assert_eq!(o.q_table["strong"].get_q(2), -1.);
+                assert_eq!(o.q_table["~coarse"].get_q(1), 1.);
+            }
+            let state = "012345678901234567890";
+            o.learn(state, 2, 0.5, state);
+            assert!(o.q_table.contains_key(&generalization_key(state).unwrap()));
+            assert!(!o.q_table.contains_key("tie-127"));
+        }
+    }
+}

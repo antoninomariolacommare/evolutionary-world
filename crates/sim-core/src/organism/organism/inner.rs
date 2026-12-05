@@ -310,14 +310,7 @@ impl Organism {
         const Q_MAX: usize = 120;
         const Q_TRIM: usize = 80;
         if self.q_table.len() > Q_MAX {
-            let mut entries: Vec<(String, QRow)> = self.q_table.drain(..).collect();
-            entries.sort_by(|a, b| {
-                let va = a.1.max_q();
-                let vb = b.1.max_q();
-                vb.partial_cmp(&va).unwrap_or(std::cmp::Ordering::Equal)
-            });
-            entries.truncate(Q_TRIM);
-            self.q_table.extend(entries);
+            self.prune_q_rows(Q_TRIM);
         }
     }
 

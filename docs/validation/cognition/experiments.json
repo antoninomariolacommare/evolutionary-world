@@ -1,0 +1,374 @@
+{
+  "01_personality_choice_curiosity": {
+    "a": {
+      "12": 3604,
+      "24": 492
+    },
+    "b": {
+      "12": 2450,
+      "24": 1646
+    },
+    "different": 1640,
+    "same_random_seeds": true,
+    "samples": 4096
+  },
+  "02_different_experiences": {
+    "choice": {
+      "a": {
+        "12": 4021,
+        "24": 75
+      },
+      "b": {
+        "12": 18,
+        "24": 4078
+      },
+      "different": 4003,
+      "same_random_seeds": true,
+      "samples": 4096
+    },
+    "negative_q": -0.21881742775440216,
+    "positive_q": 0.1984846144914627
+  },
+  "03_learning_rates": {
+    "fast_q": 0.042848002165555954,
+    "slow_q": 0.019551999866962433
+  },
+  "04_autobiographical_capacity": {
+    "core": 7,
+    "heirloom_available_in_top4": false,
+    "noncore": 5,
+    "reflection_selected": {
+      "core": 100
+    },
+    "total": 12
+  },
+  "05_text_only_immediate_choice": {
+    "a": {
+      "12": 2082,
+      "24": 2014
+    },
+    "b": {
+      "12": 2082,
+      "24": 2014
+    },
+    "different": 0,
+    "same_random_seeds": true,
+    "samples": 4096
+  },
+  "06_memory_dedup_identity_collision": {
+    "input_distinct_people": 2,
+    "output_entries": [
+      {
+        "emotion": -2,
+        "kind": "Bond",
+        "recall_count": 1,
+        "related_id": "person-a",
+        "salience": 1.0,
+        "text": "talked with Alex about work",
+        "tick_formed": 10
+      }
+    ]
+  },
+  "07_negative_experience_pruning": {
+    "choices_after": {
+      "12": 2088,
+      "24": 2008
+    },
+    "choices_before": {
+      "12": 18,
+      "24": 4078
+    },
+    "negative_row_retained": false,
+    "rows_after": 80,
+    "samples_each": 4096
+  },
+  "08_emotional_work_memory": [
+    {
+      "choice_pull": -0.06000000238418579,
+      "day": 0,
+      "dreads": true,
+      "feeling": -0.6000000238418579
+    },
+    {
+      "choice_pull": -0.045000020414590836,
+      "day": 25,
+      "dreads": true,
+      "feeling": -0.45000019669532776
+    },
+    {
+      "choice_pull": -0.029999990016222,
+      "day": 50,
+      "dreads": false,
+      "feeling": -0.2999998927116394
+    },
+    {
+      "choice_pull": -0.029399989172816277,
+      "day": 51,
+      "dreads": false,
+      "feeling": -0.29399988055229187
+    },
+    {
+      "choice_pull": 0.0,
+      "day": 100,
+      "dreads": false,
+      "feeling": 0.0
+    },
+    {
+      "choice_pull": 0.0,
+      "day": 101,
+      "dreads": false,
+      "feeling": 0.0
+    }
+  ],
+  "09_repeated_interactions": {
+    "after_20_arguments": {
+      "friend": true,
+      "memories": [
+        {
+          "emotion": 1,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "I am alive in this world.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 0,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "The sun rises and the sun sets.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 0,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "Other beings move around me.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 0,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "Food keeps me strong; water keeps me well.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 0,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "Danger hurts. Fire warms.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 1,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "I can choose what to do.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 1,
+          "kind": "Core",
+          "recall_count": 0,
+          "salience": 1.0,
+          "text": "The world is real and I am part of it.",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 1,
+          "kind": "Episode",
+          "recall_count": 59,
+          "related_id": "other",
+          "salience": 1.0,
+          "text": "talked with Other about excited",
+          "tick_formed": 0
+        },
+        {
+          "emotion": 2,
+          "kind": "Bond",
+          "recall_count": 24,
+          "related_id": "other",
+          "salience": 1.0,
+          "text": "became close friends with Other",
+          "tick_formed": 16
+        },
+        {
+          "emotion": -2,
+          "kind": "Bond",
+          "recall_count": 39,
+          "related_id": "other",
+          "salience": 1.0,
+          "text": "talked with Other about argue",
+          "tick_formed": 20
+        }
+      ],
+      "trust": -0.6000000834465027
+    },
+    "after_20_positive": {
+      "friend": true,
+      "trust": 0.5999999046325684
+    }
+  },
+  "10_subjective_knowledge_transfer": {
+    "skeptic_danger": 0.06006000563502312,
+    "skeptic_food": 0.0257400032132864,
+    "trusting_danger_after_21": 0.12012001127004623,
+    "trusting_danger_first": 0.07980000227689743,
+    "trusting_food": 0.12355200946331024
+  },
+  "11_teaching_by_example": {
+    "after_successes": 100,
+    "child": 0.8682892918586731,
+    "observations": 100,
+    "unbonded_stranger": 0.0,
+    "worker": 0.9364535212516785
+  },
+  "12_named_actions_effects": [
+    {
+      "action": 2323,
+      "changed_person_fields": [],
+      "comfort": 0.5,
+      "failed_q": -1.0,
+      "reward": null,
+      "trust": -0.6000000238418579
+    },
+    {
+      "action": 2324,
+      "changed_person_fields": [],
+      "comfort": 0.5,
+      "failed_q": -1.0,
+      "reward": null,
+      "trust": -0.6000000238418579
+    },
+    {
+      "action": 2326,
+      "changed_person_fields": [],
+      "comfort": 0.5,
+      "failed_q": -1.0,
+      "reward": null,
+      "trust": -0.6000000238418579
+    },
+    {
+      "action": 2262,
+      "changed_person_fields": [],
+      "comfort": 0.5,
+      "failed_q": -1.0,
+      "reward": null,
+      "trust": -0.6000000238418579
+    }
+  ],
+  "13_cognitive_checkpoint_continuity": {
+    "complete_checkpoint_equal_after_ticks": 100,
+    "complete_checkpoint_equal_on_load": true,
+    "raw_skill_and_feelings_roundtrip": true
+  },
+  "14_experience_retention_after_600_ticks": {
+    "a_q": 0.4932713806629181,
+    "a_xy": [
+      517.0,
+      133.0
+    ],
+    "b_q": null,
+    "b_xy": [
+      517.0,
+      133.0
+    ],
+    "note": "Artificial Q state key is not naturally perceived: this probes retention, not a behavioural causal trajectory.",
+    "whole_checkpoint_equal": false
+  },
+  "15_fixed_struct_sizes": {
+    "excludes_heap_allocations": true,
+    "memory_entry_inline_bytes": 72,
+    "organism_inline_bytes": 1984,
+    "skills_inline_bytes": 216
+  },
+  "16_direct_handler_effects": [
+    {
+      "changed_person_fields": [
+        "comfort",
+        "life_log",
+        "memories",
+        "thought",
+        "thought_history"
+      ],
+      "comfort": 0.5199999809265137,
+      "direct_call_bypasses_eligibility": true,
+      "failed_q": -1.0,
+      "handler": "analyze_mistake",
+      "reward": 0.004999999888241291,
+      "trust": -0.6000000238418579
+    },
+    {
+      "changed_person_fields": [
+        "comfort",
+        "life_log",
+        "memories",
+        "thought",
+        "thought_history"
+      ],
+      "comfort": 0.5199999809265137,
+      "direct_call_bypasses_eligibility": true,
+      "failed_q": -1.0,
+      "handler": "plan_next_attempt",
+      "reward": 0.004999999888241291,
+      "trust": -0.6000000238418579
+    },
+    {
+      "changed_person_fields": [
+        "comfort",
+        "life_log",
+        "memories",
+        "thought",
+        "thought_history"
+      ],
+      "comfort": 0.5199999809265137,
+      "direct_call_bypasses_eligibility": true,
+      "failed_q": -1.0,
+      "handler": "sleep_to_consolidate",
+      "reward": 0.004999999888241291,
+      "trust": -0.6000000238418579
+    },
+    {
+      "changed_person_fields": [
+        "comfort",
+        "life_log",
+        "memories",
+        "thought",
+        "thought_history"
+      ],
+      "comfort": 0.5199999809265137,
+      "direct_call_bypasses_eligibility": true,
+      "failed_q": -1.0,
+      "handler": "rebuild_trust",
+      "reward": 0.004999999888241291,
+      "trust": -0.6000000238418579
+    }
+  ],
+  "17_cooperation_then_conflict": {
+    "after_conflict": {
+      "recipient_danger": 0.6550000309944153,
+      "recipient_health": 0.8949999809265137,
+      "recipient_trust": -0.10000000149011612,
+      "reward": -0.004999999888241291
+    },
+    "after_meal": {
+      "donor_energy": 0.7100000381469727,
+      "donor_trust": 0.03999999910593033,
+      "recipient_energy": 0.2900000214576721,
+      "recipient_trust": 0.10000000149011612,
+      "reward": 0.02500000037252903
+    }
+  },
+  "18_repeated_hearsay_fixed_trust": {
+    "claims": 20,
+    "first": 0.09296875447034836,
+    "last": 0.09296875447034836,
+    "trust_and_friendship_reset_before_each_claim": true
+  }
+}

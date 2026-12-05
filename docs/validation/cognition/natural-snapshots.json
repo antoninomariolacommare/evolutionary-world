@@ -1,0 +1,257 @@
+[
+  {
+    "file": "/workspace/output/social-validation/continuous-6100.json",
+    "tick": 6100,
+    "living": 274,
+    "retained": 354,
+    "stats": {
+      "food_memory": {
+        "min": 14,
+        "median": 32,
+        "max": 218,
+        "mean": 36.97810218978102,
+        "json_bytes_total": 195776
+      },
+      "water_memory": {
+        "min": 7,
+        "median": 16,
+        "max": 314,
+        "mean": 29.215328467153284,
+        "json_bytes_total": 145630
+      },
+      "danger_memory": {
+        "min": 0,
+        "median": 10,
+        "max": 31,
+        "mean": 9.60948905109489,
+        "json_bytes_total": 53613
+      },
+      "q_table": {
+        "min": 80,
+        "median": 107,
+        "max": 175,
+        "mean": 109.48905109489051,
+        "json_bytes_total": 4682652
+      },
+      "learning_trace": {
+        "min": 4,
+        "median": 4,
+        "max": 4,
+        "mean": 4.0,
+        "json_bytes_total": 31823
+      },
+      "life_log": {
+        "min": 7,
+        "median": 24,
+        "max": 24,
+        "mean": 23.7992700729927,
+        "json_bytes_total": 514809
+      },
+      "thought_history": {
+        "min": 16,
+        "median": 16,
+        "max": 16,
+        "mean": 16.0,
+        "json_bytes_total": 171370
+      },
+      "conversations": {
+        "min": 0,
+        "median": 1,
+        "max": 7,
+        "mean": 1.2919708029197081,
+        "json_bytes_total": 152458
+      },
+      "friends": {
+        "min": 0,
+        "median": 2,
+        "max": 6,
+        "mean": 1.854014598540146,
+        "json_bytes_total": 10149
+      },
+      "org_trust": {
+        "min": 2,
+        "median": 14,
+        "max": 27,
+        "mean": 14.277372262773723,
+        "json_bytes_total": 85499
+      },
+      "anchor_events": {
+        "min": 0,
+        "median": 0,
+        "max": 1,
+        "mean": 0.24087591240875914,
+        "json_bytes_total": 2560
+      },
+      "memory_kinds": {
+        "Core": 1918,
+        "Bond": 479,
+        "Episode": 414,
+        "Fact": 351,
+        "Place": 126
+      },
+      "top_memory_kind": {
+        "Core": 274
+      },
+      "memories": {
+        "min": 12,
+        "median": 12,
+        "max": 12,
+        "mean": 12.0,
+        "json_bytes_total": 438245
+      },
+      "traits": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "mean": 6.0,
+        "json_bytes_total": 39238
+      },
+      "runtime": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "mean": 6.0,
+        "json_bytes_total": 208020
+      },
+      "skills": {
+        "min": 0,
+        "median": 5,
+        "max": 8,
+        "mean": 4.12043795620438,
+        "json_bytes_total": 19510
+      },
+      "work_feelings": {
+        "min": 1,
+        "median": 4,
+        "max": 7,
+        "mean": 3.9197080291970803,
+        "json_bytes_total": 18857
+      }
+    },
+    "decision_counts": null
+  },
+  {
+    "file": "/workspace/output/social-validation/final-60000.json",
+    "tick": 60000,
+    "living": 335,
+    "retained": 1150,
+    "stats": {
+      "food_memory": {
+        "min": 16,
+        "median": 32,
+        "max": 92,
+        "mean": 33.40298507462686,
+        "json_bytes_total": 223639
+      },
+      "water_memory": {
+        "min": 7,
+        "median": 16,
+        "max": 282,
+        "mean": 19.865671641791046,
+        "json_bytes_total": 131002
+      },
+      "danger_memory": {
+        "min": 7,
+        "median": 10,
+        "max": 22,
+        "mean": 10.537313432835822,
+        "json_bytes_total": 71849
+      },
+      "q_table": {
+        "min": 81,
+        "median": 101,
+        "max": 142,
+        "mean": 101.9044776119403,
+        "json_bytes_total": 8782597
+      },
+      "learning_trace": {
+        "min": 4,
+        "median": 4,
+        "max": 4,
+        "mean": 4.0,
+        "json_bytes_total": 39165
+      },
+      "life_log": {
+        "min": 3,
+        "median": 24,
+        "max": 24,
+        "mean": 23.84776119402985,
+        "json_bytes_total": 582578
+      },
+      "thought_history": {
+        "min": 11,
+        "median": 16,
+        "max": 16,
+        "mean": 15.985074626865671,
+        "json_bytes_total": 230943
+      },
+      "conversations": {
+        "min": 0,
+        "median": 3,
+        "max": 12,
+        "mean": 3.1731343283582087,
+        "json_bytes_total": 412302
+      },
+      "friends": {
+        "min": 0,
+        "median": 2,
+        "max": 9,
+        "mean": 1.9044776119402984,
+        "json_bytes_total": 12596
+      },
+      "org_trust": {
+        "min": 37,
+        "median": 83,
+        "max": 153,
+        "mean": 85.4089552238806,
+        "json_bytes_total": 640408
+      },
+      "memory_kinds": {
+        "Core": 2345,
+        "Fact": 569,
+        "Bond": 786,
+        "Episode": 251,
+        "Place": 68
+      },
+      "top_memory_kind": {
+        "Core": 335
+      },
+      "memories": {
+        "min": 11,
+        "median": 12,
+        "max": 12,
+        "mean": 11.997014925373135,
+        "json_bytes_total": 532103
+      },
+      "traits": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "mean": 6.0,
+        "json_bytes_total": 47122
+      },
+      "runtime": {
+        "min": 6,
+        "median": 6,
+        "max": 6,
+        "mean": 6.0,
+        "json_bytes_total": 247952
+      },
+      "skills": {
+        "min": 0,
+        "median": 6,
+        "max": 8,
+        "mean": 5.28955223880597,
+        "json_bytes_total": 30097
+      },
+      "work_feelings": {
+        "min": 0,
+        "median": 5,
+        "max": 7,
+        "mean": 4.474626865671642,
+        "json_bytes_total": 25899
+      }
+    },
+    "decision_counts": null
+  }
+]

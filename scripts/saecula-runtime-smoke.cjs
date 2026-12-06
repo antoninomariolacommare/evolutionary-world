@@ -1,6 +1,7 @@
 const assert = require('node:assert/strict');
 const { spawn, spawnSync } = require('node:child_process');
 const { randomBytes } = require('node:crypto');
+const { once } = require('node:events');
 const { mkdtempSync, mkdirSync } = require('node:fs');
 const path = require('node:path');
 const { tmpdir } = require('node:os');
@@ -117,7 +118,27 @@ async function main() {
   await request(archived, 'stop', { method: 'POST', status: 204 });
   for (let attempt = 0; archived.child.exitCode === null && attempt < 30; attempt += 1) await delay(100);
   assert.equal(archived.child.exitCode, 0);
-  console.log(JSON.stringify({ suite: 'archive-runtime', engine: initial.engine_id, pausedAt: paused.durable_tick, suspendedAt: checkpoint.tick, concludedAt: secondCheckpoint.tick, result: 'pass' }));
+
+  const interruptedWorld = path.join(testRoot, 'Interrupted world');
+  const interrupted = await start('create', interruptedWorld, '42');
+  await delay(700);
+  const beforeCrash = await (await request(interrupted, 'status')).json();
+  assert.ok(beforeCrash.durable_tick > 0);
+  const interruptedExit = once(interrupted.child, 'exit');
+  interrupted.child.kill('SIGKILL');
+  await interruptedExit;
+  const recovered = await start('resume', interruptedWorld);
+  const afterCrash = await (await request(recovered, 'status')).json();
+  assert.equal(afterCrash.world_id, beforeCrash.world_id);
+  assert.ok(afterCrash.durable_tick >= beforeCrash.durable_tick);
+  const recoveredCheckpoint = await (await request(recovered, 'suspend', { method: 'POST' })).json();
+  const reference = cli(headless, ['history', 'create', path.join(testRoot, 'Continuous reference'),
+    '--seed', '42', '--ticks', String(recoveredCheckpoint.tick)]);
+  assert.equal(reference.status, 0, reference.stderr);
+  const expected = JSON.parse(reference.stdout).checkpoint;
+  assert.equal(recoveredCheckpoint.sha256, expected.sha256);
+  assert.equal(recoveredCheckpoint.batch_digest, expected.batch_digest);
+  console.log(JSON.stringify({ suite: 'archive-runtime', engine: initial.engine_id, pausedAt: paused.durable_tick, suspendedAt: checkpoint.tick, concludedAt: secondCheckpoint.tick, recoveredAt: recoveredCheckpoint.tick, result: 'pass' }));
 }
 
 main().catch(error => { console.error(error); process.exitCode = 1; })

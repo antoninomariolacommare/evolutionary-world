@@ -24,7 +24,7 @@ Use disposable test directories; never test destructive failures against the own
 
 ## Native archive development smoke
 
-From the repository root, build both native executables together in Release and run the local process smoke. The script starts its own processes on loopback and uses a new directory under the OS temporary folder. It checks access control, writer exclusion, frame and census reads, pause, suspension, exact-engine resume and conclusion. This is native API evidence. The Alpha UI and packaged Windows acceptance cases require their own runs.
+From the repository root, build both native executables together in Release and run the local process smoke. The script starts its own processes on loopback and uses a new directory under the OS temporary folder. It checks access control, writer exclusion, frame and census reads, pause, suspension, exact-engine resume and conclusion. It also force-terminates a disposable writer, resumes the same world and compares its checkpoint and event hashes against a continuous run at the recovered tick. This is native API evidence. The Alpha UI and packaged Windows acceptance cases require their own runs.
 
 ```powershell
 cargo build --release --locked --bin simulation-rs --bin headless

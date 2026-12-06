@@ -1,0 +1,18 @@
+# Binding decisions
+
+These are the product constraints carried forward from the project. Implementation choices may change with evidence, but do not silently reverse the product constraints. New decisions: record date, status, reason, alternatives and impact; proposals are not approvals.
+
+| ID | Status | Decision |
+|---|---|---|
+| D01 | Approved | Name Saecula; An Emergent Civilization Simulator; Worlds evolve. Civilizations emerge. History remains. |
+| D02 | Approved | Observer-first autonomous civilization simulation, local Windows/MSI target. Keep the existing functioning Rust/React/WebGL/Electron foundations; no rewrite by default. |
+| D03 | Approved | Objective historical facts, subjective individual knowledge and authoritative checkpoint are distinct. History survives deaths and community disappearance. No invented earlier history or archive omniscience. |
+| D04 | Approved | An engine update ends the previous world; retain its archive and create a new independent world. In practice compatibility is determined conservatively by the engine identity; observer-only changes that do not alter engine identity may preserve a world. No engine migration or relabeling. |
+| D05 | Approved | Preserve deterministic checkpoint/RNG and event continuity within the exact compatible engine. Behavioral corrections may legitimately change trajectories between versions. |
+| D06 | Approved | Product-driven Alpha → Beta → 1.0. No mandatory sequence of isolated audits or micro-phases. Deliver running software early; keep tests proportional and evidence-based. |
+| D07 | Approved | Owner merges main and authorizes public distribution. Retain attribution and MIT license; keep upstream release/deployment guards. |
+| D08 | Operational | Git is the durable source of truth; task handoffs and test evidence go in tracked files and commits. Roles Core/Desktop/QA are coordinated and need not be concurrent. |
+| D09 | Operational | Alpha integration before perfection. Do not enable unsupported world-altering commands or hardware-dependent state changes that break deterministic archival replay. |
+| D10 | Operational | Credit-aware workflow: save checkpoints of work, reuse CI and harnesses, target context, separate review when useful. No autonomous public release or background-work guarantee. |
+
+D08–D10 are implementation/management choices adopted to operationalize the approved direction, not independent product features. See PRODUCT, AGENTS and TESTING for their contracts.

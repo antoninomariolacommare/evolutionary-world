@@ -1,0 +1,30 @@
+# Test and delivery policy
+
+Use [existing development commands](../DEVELOPMENT.md), [fork CI](../fork-ci.md) and the existing harnesses. Tests protect the product; they are not a deliverable in place of it. Run targeted tests during iteration, full relevant checks on the integration candidate; reuse CI rather than rerunning identical expensive suites without reason. Never mark skipped or cached checks as a fresh execution.
+
+## Required Alpha acceptance
+Record build SHA, engine identity, environment, commands, actual results and artifacts. QA should independently attempt to break the integrated product, not merely read implementation reports.
+
+| ID | Scenario | Expected outcome |
+|---|---|---|
+| T01 | Start packaged Windows build on clean supported environment, offline | Saecula opens; bundled native runtime starts; no upstream account/network required |
+| T02 | Create two named worlds, select one, observe map and change speed | Distinct directories/identity, accurate live frames, responsive controls, one authoritative writer |
+| T03 | Observe individual/community; query genealogy and social events | Real IDs and bounded pagination, current state distinguished from historical observations, unavailable history explicit |
+| T04 | Close observer window with run-continuation enabled, reopen; explicitly suspend | Native process advances independently when requested; suspend publishes durable state and releases writer; no unintended orphan processes |
+| T05 | Resume from suspension; compare continuous vs interrupted run at equal seed/tick | Complete checkpoint, RNG, ordered events and hashes match within same engine; observer is neutral |
+| T06 | Kill process during active world; retry from durable state | Recover verified tail exactly or fail closed with actionable message; no duplicates or data loss presented as success |
+| T07 | Conclude a world and reopen archive, including extinct communities and removed dead | Remains readable, cannot resume, no new events/ticks on conclusion |
+| T08 | Try incompatible engine / old aligned and tail-ahead archives | No cross-engine resume or relabeling, safe original-engine recovery/closure or explicit refusal; old data retained |
+| T09 | Duplicate writer, malformed request, unsafe path, unauthorized local mutation, disk/write failure | Refusal or bounded error; no silent state/DB corruption; no unsafe external network access |
+| T10 | Run sustained world with observer opened/closed and archive growing | Capture ticks/s, CPU, RSS, disk, population and query responsiveness; identify limits. No unmeasured hardware claims. |
+| T11 | Verify installer/portable artifact, uninstall/reinstall or explicit version change using disposable worlds | No deletion of world history by default; update path does not resume incompatible worlds |
+| T12 | Cognitive regressions: PR5 controls and representative new fixes | Retain learning and identity, adaptation possible, no hidden omniscience, bounded cognitive state |
+
+Use disposable test directories; never test destructive failures against the owner's worlds. For disk/interruption fault injection label simulated versus real failures. For native/WASM parity use existing scripts. If an intentional behavioral change shifts a trajectory, compare determinism within the new build and report old/new behavior instead of requiring old hashes. Verify no unrecorded state mutations from pressure controls or unsupported commands.
+
+## Build and release evidence
+- Rust: fmt check, clippy workspace all targets, release workspace tests, build. Frontend and Electron: existing lint, typecheck, unit/build commands and actual smoke. Run applicable performance gates and archive/lifecycle regressions.
+- Provide Windows artifact from CI or local build, exact SHA, checksums if available, launch instructions and data location. Artifact access depends on repository permissions; never call a public-repo artifact private. Keep upstream deploy/release jobs disabled; add separate authorized artifact-only workflow if needed.
+- Distinguish built, tested in automated environment, tested on Windows, tested on owner's MSI. If Windows runtime unavailable, state that explicitly and deliver a reproducible MSI test checklist; no claim of accepted Windows Alpha until T01/T02/T04/T05/T07 pass on Windows and other acceptance-critical tests have evidence. A successful compile alone is a preview.
+- No required check hidden as a generic "CI green"; examine job conclusions, source-key reuse, actual tested commit. Report all unresolved P0 separately from P1/P2, and do not claim acceptance with P0 open.
+- PR includes concise summary, artifact/run links, actual test evidence, known risks, rollback/recovery note. Owner merges main. No release without explicit authorization.

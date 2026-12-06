@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import * as path from "node:path";
 import { isRendererNavigation } from "./navigation-guard";
 import { installRendererCsp } from "./renderer-csp";
+import { archiveRequest, WorldCatalog, type Connection } from "./saecula-catalog";
 
 const renderer = path.join(__dirname, "..", "renderer", "index.html");
 const port = Number(process.env.SAECULA_ARCHIVE_PORT);
@@ -10,10 +11,12 @@ const token = process.env.SAECULA_ARCHIVE_TOKEN ?? "";
 delete process.env.SAECULA_ARCHIVE_TOKEN;
 
 async function openObserver(): Promise<void> {
-  if (!Number.isInteger(port) || port < 1 || port > 65535 || !/^[a-f0-9]{64}$/i.test(token)) {
-    throw new Error("Set SAECULA_ARCHIVE_PORT and SAECULA_ARCHIVE_TOKEN for the running archive.");
-  }
-  const base = `http://127.0.0.1:${port}/saecula/v1`;
+  const external = Number.isInteger(port) && port > 0 && port <= 65535 && /^[a-f0-9]{64}$/i.test(token);
+  const binary = process.platform === "win32" ? "simulation-rs.exe" : "simulation-rs";
+  const executable = app.isPackaged ? path.join(process.resourcesPath, "bin", binary) :
+    path.resolve(__dirname, "../../../../target/release", binary);
+  const catalog = new WorldCatalog(app.getPath("userData"), executable);
+  let connection: Connection | undefined = external ? { port, token } : undefined;
   const win = new BrowserWindow({
     title: "Saecula",
     width: 1350,
@@ -45,16 +48,37 @@ async function openObserver(): Promise<void> {
   win.webContents.on("will-redirect", (event) => event.preventDefault());
 
   async function request(route: string, method = "GET", body?: object): Promise<Response> {
-    const response = await fetch(`${base}/${route}`, {
-      method,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: body && JSON.stringify(body),
-      redirect: "error",
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!response.ok) throw new Error(`Archive request failed (${response.status}).`);
-    return response;
+    if (!connection) throw new Error("Seleziona un mondo dal catalogo.");
+    return archiveRequest(connection, route, method, body);
   }
+
+  async function releaseObservation(): Promise<void> {
+    const active = connection;
+    connection = undefined;
+    if (!active || external) return;
+    try {
+      const state = await (await archiveRequest(active, "runtime")).json() as { active: boolean };
+      if (!state.active) await archiveRequest(active, "stop", "POST");
+    } catch { /* The process may already have stopped. */ }
+  }
+
+  handle("catalog-mode", async () => !external);
+  handle("catalog-list", () => catalog.list());
+  handle("catalog-create", async (value) => {
+    await releaseObservation();
+    const result = await catalog.create(value);
+    connection = result.connection;
+    return result.id;
+  });
+  handle("catalog-open", async (value) => {
+    const { id, resume } = (value ?? {}) as { id?: unknown; resume?: unknown };
+    if (typeof resume !== "boolean") throw new Error("Operazione non valida.");
+    await releaseObservation();
+    connection = await catalog.open(id, resume);
+  });
+  handle("catalog-conclude", (id) => catalog.conclude(id));
+  handle("catalog-back", releaseObservation);
+  win.on("closed", () => { void releaseObservation(); });
 
   function handle(channel: string, run: (value: unknown) => Promise<unknown>): void {
     ipcMain.handle(`saecula:${channel}`, (event, value: unknown) => {
@@ -82,7 +106,24 @@ async function openObserver(): Promise<void> {
     const query = new URLSearchParams({ after, limit: "25" });
     return (await request(`individuals?${query}`)).json();
   });
+  handle("communities", async (after) => {
+    if (typeof after !== "string" || Buffer.byteLength(after) > 256) throw new Error("Cursore non valido.");
+    return (await request(`communities?${new URLSearchParams({ after, limit: "25" })}`)).json();
+  });
+  handle("community-events", async (value) => {
+    const { id, conflicts, after } = (value ?? {}) as { id?: unknown; conflicts?: unknown; after?: unknown };
+    if (typeof conflicts !== "boolean") throw new Error("Filtro non valido.");
+    const query = new URLSearchParams({ conflicts: String(conflicts), limit: "25" });
+    if (after !== undefined) {
+      if (!Array.isArray(after) || after.length !== 2 || !after.every((part) => Number.isSafeInteger(part) && part >= 0)) throw new Error("Cursore non valido.");
+      query.set("after_sequence", String(after[0]));
+      query.set("after_ordinal", String(after[1]));
+    }
+    const route = individualRoute(id).replace(/^individuals/, "communities");
+    return (await request(`${route}/events?${query}`)).json();
+  });
   handle("person", async (id) => (await request(individualRoute(id))).json());
+  handle("live-person", async (id) => (await request(`${individualRoute(id)}/live`)).json());
   handle("children", async (value) => {
     const { id, after } = value as { id?: unknown; after?: unknown } ?? {};
     if (typeof after !== "string" || Buffer.byteLength(after) > 256) throw new Error("Invalid child cursor.");
@@ -113,6 +154,7 @@ async function openObserver(): Promise<void> {
     return (await request("runtime", "POST", { control: "speed", mult })).json();
   });
   handle("suspend", async () => (await request("suspend", "POST")).json());
+  handle("stop", async () => { await request("stop", "POST"); connection = undefined; });
 
   await win.loadFile(renderer);
   win.show();
@@ -124,7 +166,8 @@ mkdirSync(data, { recursive: true });
 app.setPath("userData", data);
 if (process.platform === "win32") app.setAppUserModelId("org.saecula.observer");
 app.on("window-all-closed", () => app.quit());
-void app.whenReady().then(openObserver).catch((error: unknown) => {
+if (!app.requestSingleInstanceLock()) app.quit();
+else void app.whenReady().then(openObserver).catch((error: unknown) => {
   dialog.showErrorBox("Saecula", error instanceof Error ? error.message : "Unable to open the observer.");
   app.exit(1);
 });

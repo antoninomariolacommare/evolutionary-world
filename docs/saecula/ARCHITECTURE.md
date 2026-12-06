@@ -36,6 +36,10 @@ Core and Desktop agree contract before parallel implementation:
 
 ## Local archive API in development
 
+The packaged observer opens its catalog by default. Electron stores named worlds under `%APPDATA%/Saecula/world-catalog/<uuid>/archive`. Display names do not form paths. The main process launches detached native writers, records connection metadata in the private profile, and reconnects using an authenticated loopback status request. Closing the window does not stop a writer. Read-only processes expire after inactivity. The renderer receives only scoped IPC methods and display data.
+
+`archive-engines` keeps a content-addressed copy of each executable used to create a managed world. The native archive identity controls compatibility. An incompatible world can be read without a writer and can be sealed by the current executable if its durable state is aligned. Tail recovery uses a retained executable only after verifying its checksum and archive engine compatibility. Creating new worlds across an incompatible transition requires concluding the earlier managed worlds first.
+
 Start `simulation-rs --archive create <new-directory> <u64-seed>` or `simulation-rs --archive resume <directory>`. Create requires an existing parent and reserves a new directory. Use `--archive observe <directory>` to serve historical reads without acquiring a writer, including for concluded worlds. The server prints its loopback URL when ready. Set `SAECULA_ARCHIVE_TOKEN` to 32 random bytes encoded as hex and pass `Authorization: Bearer <token>` on every API request. `SAECULA_ARCHIVE_PORT` is optional and defaults to an OS-assigned port. The API accepts no paths and serves no cross-origin browser clients. The Electron main process holds the token and the renderer can call only the observer preload methods.
 
 | Route under `/saecula/v1` | Result |
@@ -44,8 +48,11 @@ Start `simulation-rs --archive create <new-directory> <u64-seed>` or `simulation
 | `GET /snapshot` | Full binary frame in the renderer's existing transport codec. Returns 409 when the process holds no active session. |
 | `GET /individuals?after=<id>&limit=<n>` | Historical census page ordered by ID. The limit defaults to 50 and accepts 1–100. Use `origin` and `start_tick` from `/status` to display archival coverage. |
 | `GET /individuals/{id}` | First recorded observation and recorded parent links. A missing individual returns `null`. |
+| `GET /individuals/{id}/live` | Timestamped needs, personality, memories and relations for a living individual in the active session. Returns `null` when the individual is not currently observable. |
 | `GET /individuals/{id}/children?after=<id>&limit=<n>` | Recorded child IDs ordered by ID, with the same page limits as the census. |
 | `GET /individuals/{id}/events?domain=<vital-or-social>&limit=<n>` | Events ordered by `(sequence, ordinal)`. Supply both `after_sequence` and `after_ordinal` to fetch the next page. `available: false` indicates an archive without social history support. An empty page with `available: true` means there were no more matching observations. |
+| `GET /communities` | Historical community IDs, bounded and ordered by ID. The response indicates whether the archive supports social history. |
+| `GET /communities/{id}/events` | Recorded social events and participants. Use `conflicts=true` for the conflict view and the same sequence/ordinal cursor as individual events. |
 | `GET /runtime` | Whether this process holds the session, plus pause state and speed. |
 | `POST /runtime` | `{"control":"pause"}`, `{"control":"resume"}` or `{"control":"speed","mult":2}`. Resume here unpauses the live session. |
 | `POST /suspend` | Publishes the complete checkpoint and releases the writer lease. The process keeps serving historical reads. Start a new `--archive resume` process to reacquire the writer. Ctrl-C checkpoints and stops an active process. |

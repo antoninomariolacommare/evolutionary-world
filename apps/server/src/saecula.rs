@@ -16,7 +16,10 @@ use std::{
     io,
     net::Ipv4Addr,
     path::{Path, PathBuf},
-    sync::{atomic::AtomicU64, Arc},
+    sync::{
+        atomic::{AtomicU64, Ordering},
+        Arc,
+    },
     time::Instant,
 };
 use tokio::{
@@ -28,16 +31,33 @@ use world_history::{Reader, Result, Session, SocialFilter};
 
 const CHECKPOINT_INTERVAL: u64 = 600;
 const BASE_TICK_MS: u64 = 100;
+const IDLE_READER_MS: u64 = 120_000;
 
 struct ArchiveRuntime {
     directory: PathBuf,
     session: Mutex<Option<Session>>,
     control: RuntimeControl,
     frame_clock: AtomicU64,
+    last_request: AtomicU64,
     shutdown: Notify,
 }
 
 pub(super) async fn run(args: &[OsString]) -> Result<()> {
+    match args {
+        [command, directory] if command == "status" => {
+            println!(
+                "{}",
+                serde_json::to_string(&world_history::status(Path::new(directory))?)?
+            );
+            return Ok(());
+        }
+        [command, directory] if command == "conclude" => {
+            let conclusion = world_history::conclude(Path::new(directory), "Concluded in Saecula")?;
+            println!("{}", serde_json::to_string(&conclusion)?);
+            return Ok(());
+        }
+        _ => {}
+    }
     enum Mode {
         Create(u64),
         Resume,
@@ -92,6 +112,7 @@ pub(super) async fn run(args: &[OsString]) -> Result<()> {
         session: Mutex::new(session),
         control: RuntimeControl::new(BASE_TICK_MS),
         frame_clock: AtomicU64::new(0),
+        last_request: AtomicU64::new(transport::now_ms()),
         shutdown: Notify::new(),
     });
     let app = router(runtime.clone(), bearer);
@@ -115,19 +136,30 @@ fn router(runtime: Arc<ArchiveRuntime>, bearer: HeaderValue) -> Router {
         .route("/saecula/v1/snapshot", get(snapshot))
         .route("/saecula/v1/individuals", get(individuals))
         .route("/saecula/v1/individuals/{id}", get(person))
+        .route("/saecula/v1/individuals/{id}/live", get(live_person))
         .route("/saecula/v1/individuals/{id}/children", get(children))
         .route("/saecula/v1/individuals/{id}/events", get(person_events))
+        .route("/saecula/v1/communities", get(communities))
+        .route("/saecula/v1/communities/{id}/events", get(community_events))
         .route("/saecula/v1/runtime", get(control_status).post(control))
         .route("/saecula/v1/suspend", post(suspend))
         .route("/saecula/v1/stop", post(stop))
-        .layer(middleware::from_fn_with_state(bearer, authorize))
+        .layer(middleware::from_fn_with_state(
+            (bearer, runtime.clone()),
+            authorize,
+        ))
         .with_state(runtime)
 }
 
-async fn authorize(State(bearer): State<HeaderValue>, request: Request, next: Next) -> Response {
+async fn authorize(
+    State((bearer, runtime)): State<(HeaderValue, Arc<ArchiveRuntime>)>,
+    request: Request,
+    next: Next,
+) -> Response {
     if request.headers().get(header::AUTHORIZATION) != Some(&bearer) {
         return StatusCode::UNAUTHORIZED.into_response();
     }
+    runtime.last_request.store(transport::now_ms(), Ordering::Relaxed);
     let mut response = next.run(request).await;
     response
         .headers_mut()
@@ -141,6 +173,12 @@ impl ArchiveRuntime {
             let started = Instant::now();
             {
                 let mut session = self.session.lock().await;
+                if session.is_none()
+                    && transport::now_ms().saturating_sub(self.last_request.load(Ordering::Relaxed))
+                        > IDLE_READER_MS
+                {
+                    return Ok(());
+                }
                 if let Some(session) = session.as_mut().filter(|_| !self.control.paused()) {
                     task::block_in_place(|| -> Result<()> {
                         for _ in 0..self.control.steps_per_period() {
@@ -300,6 +338,26 @@ fn valid_individual(id: &str) -> bool {
     !id.is_empty() && id.len() <= 256
 }
 
+async fn live_person(State(runtime): State<Arc<ArchiveRuntime>>, AxumPath(id): AxumPath<String>) -> Response {
+    if !valid_individual(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    let active = runtime.session.lock().await;
+    let detail = active.as_ref().and_then(|session| {
+        let sim = session.simulation();
+        let org = sim.organisms.iter().find(|org| org.id == id && org.alive)?;
+        let mut detail = org.to_detail_json();
+        detail.memories.truncate(20);
+        Some(serde_json::json!({
+            "tick": sim.tick_count, "health": detail.base.health, "energy": detail.base.energy,
+            "hydration": detail.base.hydration, "personality": detail.base.personality,
+            "memories": detail.memories, "friends": detail.base.friends,
+            "partner_id": detail.base.partner_id,
+        }))
+    });
+    Json(detail).into_response()
+}
+
 async fn person(State(runtime): State<Arc<ArchiveRuntime>>, AxumPath(id): AxumPath<String>) -> Response {
     if !valid_individual(&id) {
         return StatusCode::BAD_REQUEST.into_response();
@@ -345,6 +403,52 @@ struct EventPage {
     after_sequence: Option<u64>,
     after_ordinal: Option<u64>,
     limit: Option<usize>,
+}
+
+async fn communities(
+    State(runtime): State<Arc<ArchiveRuntime>>,
+    Query(query): Query<IndividualsPage>,
+) -> Response {
+    let Some((after, limit)) = query.checked() else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    read_archive(runtime, move |directory| {
+        let reader = Reader::open(directory)?;
+        Ok(serde_json::json!({"available": reader.social_available()?, "items": reader.communities(&after, limit)?}))
+    }).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct CommunityPage {
+    after_sequence: Option<u64>,
+    after_ordinal: Option<u64>,
+    limit: Option<usize>,
+    #[serde(default)]
+    conflicts: bool,
+}
+
+async fn community_events(
+    State(runtime): State<Arc<ArchiveRuntime>>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<CommunityPage>,
+) -> Response {
+    let after = query.after_sequence.zip(query.after_ordinal);
+    let limit = query.limit.unwrap_or(25);
+    if !valid_individual(&id)
+        || !(1..=100).contains(&limit)
+        || query.after_sequence.is_some() != query.after_ordinal.is_some()
+        || after.is_some_and(|(sequence, ordinal)| {
+            i64::try_from(sequence).is_err() || i64::try_from(ordinal).is_err()
+        })
+    {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    read_archive(runtime, move |directory| {
+        let reader = Reader::open(directory)?;
+        let filter = SocialFilter { community: Some(&id), conflicts: query.conflicts, ..Default::default() };
+        Ok(serde_json::json!({"available": reader.social_available()?, "items": reader.social(filter, after, limit)?}))
+    }).await
 }
 
 async fn person_events(

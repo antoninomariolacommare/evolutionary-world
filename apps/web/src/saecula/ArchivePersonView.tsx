@@ -1,8 +1,14 @@
 import { useEffect, useState } from 'react'
-import type { ArchiveEvent, ArchivePerson, EventCursor, EventDomain } from './observer-bridge'
+import type { ArchiveEvent, ArchivePerson, EventCursor, EventDomain, LivePerson } from './observer-bridge'
 
 const it = navigator.language.startsWith('it')
 const copy = {
+  current: it ? 'Osservazione in diretta' : 'Live observation',
+  health: it ? 'Salute' : 'Health',
+  energy: it ? 'Energia' : 'Energy',
+  hydration: it ? 'Idratazione' : 'Hydration',
+  memories: it ? 'Ricordi attuali' : 'Current memories',
+  relationships: it ? 'Relazioni attuali' : 'Current relationships',
   close: it ? 'Torna al censimento' : 'Back to census',
   loading: it ? 'Lettura della scheda…' : 'Loading the record…',
   missing: it ? 'Nessuna registrazione per questa persona.' : 'No archived record for this person.',
@@ -113,12 +119,32 @@ function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
 export function ArchivePersonView({ id, select }: { id: string; select: (id: string | null) => void }) {
   const api = window.saeculaObserver!
   const [person, setPerson] = useState<ArchivePerson | null>()
+  const [live, setLive] = useState<LivePerson | null>()
   const [children, setChildren] = useState<string[]>([])
   const [failure, setFailure] = useState(false)
   const [childFailure, setChildFailure] = useState(false)
   const [childCursor, setChildCursor] = useState('')
   const [moreChildren, setMoreChildren] = useState(false)
   const [loadingChildren, setLoadingChildren] = useState(true)
+
+  useEffect(() => {
+    let closed = false
+    let timer: ReturnType<typeof setTimeout>
+    async function refreshLive() {
+      try {
+        const state = await api.livePerson(id)
+        if (!closed) setLive(state)
+      } catch {
+        if (!closed) setLive(null)
+      }
+      if (!closed) timer = setTimeout(() => void refreshLive(), 2000)
+    }
+    void refreshLive()
+    return () => {
+      closed = true
+      clearTimeout(timer)
+    }
+  }, [api, id])
 
   useEffect(() => {
     let closed = false
@@ -170,6 +196,46 @@ export function ArchivePersonView({ id, select }: { id: string; select: (id: str
           <p>
             {copy.first} {person.first.tick} · {copy.generation} {individual.generation}
           </p>
+          {live && (
+            <section className="saecula-live-person">
+              <h3>
+                {copy.current} · Tick {live.tick}
+              </h3>
+              <p>
+                {copy.health} {live.health.toFixed(2)} · {copy.energy} {live.energy.toFixed(2)} ·{' '}
+                {copy.hydration} {live.hydration.toFixed(2)}
+              </p>
+              {!!live.personality?.length && <p>{live.personality.join(', ')}</p>}
+              {(live.partner_id || Object.keys(live.friends ?? {}).length > 0) && (
+                <>
+                  <h4>{copy.relationships}</h4>
+                  <ul>
+                    {[...new Set([live.partner_id, ...Object.keys(live.friends ?? {})].filter(Boolean))].map(
+                      (related) => (
+                        <li key={related}>
+                          <button onClick={() => select(related!)}>
+                            {live.friends?.[related!] || related}
+                          </button>
+                        </li>
+                      ),
+                    )}
+                  </ul>
+                </>
+              )}
+              {!!live.memories.length && (
+                <>
+                  <h4>{copy.memories}</h4>
+                  <ul>
+                    {live.memories.map((memory, index) => (
+                      <li key={`${memory.tick}:${index}`}>
+                        <span>{memory.text}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              )}
+            </section>
+          )}
           <section>
             <h3>{copy.genealogy}</h3>
             {person.parents.length === 0 && <p>{copy.noParents}</p>}

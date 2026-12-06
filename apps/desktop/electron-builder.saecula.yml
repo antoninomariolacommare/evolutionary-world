@@ -1,9 +1,9 @@
 appId: org.saecula.observer
 productName: Saecula
-artifactName: Saecula-Development-Preview-${arch}.${ext}
+artifactName: Saecula-Windows-${arch}.${ext}
 
 directories:
-  output: out/saecula
+  output: out/saecula-alpha
 
 extraMetadata:
   main: dist/main/saecula-observer.js
@@ -17,6 +17,7 @@ publish: null
 files:
   - dist/renderer/**/*
   - dist/main/saecula-observer.js
+  - dist/main/saecula-catalog.js
   - dist/main/navigation-guard.js
   - dist/main/renderer-csp.js
   - dist/preload/saecula-observer.js

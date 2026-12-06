@@ -119,3 +119,64 @@
   margin-top: 10px;
   padding-top: 10px;
 }
+.saecula-catalog {
+  width: min(950px, 100%);
+  margin: 0 auto;
+  padding: 28px 24px;
+  overflow: auto;
+}
+.saecula-catalog-heading,
+.saecula-catalog-actions,
+.saecula-history-tabs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.saecula-catalog-heading {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.saecula-catalog form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid #485347;
+  margin-bottom: 16px;
+}
+.saecula-catalog form label {
+  display: grid;
+  gap: 4px;
+}
+.saecula-catalog button,
+.saecula-catalog input {
+  padding: 7px 10px;
+  background: #272e26;
+  color: inherit;
+  border: 1px solid #53624f;
+  border-radius: 4px;
+  font: inherit;
+}
+.saecula-worlds {
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+}
+.saecula-worlds > li {
+  display: grid;
+  gap: 8px;
+  padding: 14px;
+  border: 1px solid #485347;
+}
+.saecula-worlds h3 {
+  margin: 0 0 2px;
+}
+.saecula-history-tabs {
+  margin: 12px 0;
+  flex-wrap: wrap;
+}
+.saecula-history-tabs [aria-pressed='true'] {
+  background: #3b5034;
+}

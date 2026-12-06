@@ -1,0 +1,157 @@
+const assert = require('node:assert/strict');
+const { spawn, spawnSync } = require('node:child_process');
+const { once } = require('node:events');
+const { mkdtempSync, readdirSync, readFileSync } = require('node:fs');
+const { tmpdir } = require('node:os');
+const path = require('node:path');
+const { setTimeout: delay } = require('node:timers/promises');
+
+const distribution = path.resolve(process.argv[2] ?? 'apps/desktop/out/saecula-alpha/win-unpacked');
+const profile = mkdtempSync(path.join(tmpdir(), 'saecula-catalog-smoke-'));
+const catalog = path.join(profile, 'world-catalog');
+const engine = path.join(distribution, 'resources/bin/simulation-rs.exe');
+const env = { ...process.env };
+delete env.SAECULA_ARCHIVE_PORT;
+delete env.SAECULA_ARCHIVE_TOKEN;
+let desktop;
+
+async function until(read, description) {
+  for (let attempt = 0; attempt < 160; attempt += 1) {
+    const result = await read();
+    if (result) return result;
+    await delay(250);
+  }
+  throw new Error(`Timed out: ${description}`);
+}
+
+async function launch() {
+  desktop = spawn(path.join(distribution, 'Saecula.exe'), [
+    `--user-data-dir=${profile}`, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
+  ], { env, windowsHide: false });
+  let log = '';
+  desktop.stderr.on('data', (chunk) => { log += chunk; });
+  const port = await until(() => log.match(/DevTools listening on ws:\/\/127\.0\.0\.1:(\d+)/)?.[1], 'debug port');
+  const target = await until(async () => {
+    const pages = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json();
+    return pages.find((page) => page.url.endsWith('/renderer/index.html'));
+  }, 'observer document');
+  const socket = new WebSocket(target.webSocketDebuggerUrl);
+  await new Promise((resolve, reject) => {
+    socket.addEventListener('open', resolve, { once: true });
+    socket.addEventListener('error', reject, { once: true });
+  });
+  let id = 0;
+  async function evaluate(expression) {
+    const sequence = ++id;
+    return new Promise((resolve, reject) => {
+      function receive({ data }) {
+        const reply = JSON.parse(data);
+        if (reply.id !== sequence) return;
+        socket.removeEventListener('message', receive);
+        if (reply.error || reply.result.exceptionDetails) reject(new Error(JSON.stringify(reply)));
+        else resolve(reply.result.result.value);
+      }
+      socket.addEventListener('message', receive);
+      socket.send(JSON.stringify({ id: sequence, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+    });
+  }
+  return {
+    evaluate,
+    wait: (expression) => until(() => evaluate(expression), expression),
+    async close() {
+      const exit = once(desktop, 'exit');
+      socket.send(JSON.stringify({ id: ++id, method: 'Browser.close' }));
+      assert.equal((await exit)[0], 0);
+      socket.close();
+      desktop = undefined;
+    },
+  };
+}
+
+const catalogVisible = `!!document.querySelector('.saecula-catalog form')`;
+const mapVisible = `!!document.querySelector('.saecula-observer-map canvas')`;
+const buttons = (selector, text) => `[...document.querySelectorAll(${JSON.stringify(selector)})].find(b => ${text}.test(b.textContent) && !b.disabled)`;
+async function click(ui, selector, text) {
+  const button = buttons(selector, text);
+  await ui.wait(`!!${button}`);
+  await ui.evaluate(`${button}.click()`);
+}
+
+async function create(ui, name, seed) {
+  await ui.wait(catalogVisible);
+  await ui.evaluate(`(() => {
+    const inputs = document.querySelectorAll('.saecula-catalog input');
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    [${JSON.stringify(name)}, ${JSON.stringify(seed)}].forEach((value, i) => {
+      set.call(inputs[i], value);
+      inputs[i].dispatchEvent(new Event('input', { bubbles: true }));
+    });
+  })()`);
+  await click(ui, '.saecula-catalog form button', '/Crea mondo|Create world/');
+  await ui.wait(mapVisible);
+}
+
+function nativeStatus(name) {
+  const id = readdirSync(catalog).find((candidate) => JSON.parse(readFileSync(path.join(catalog, candidate, 'world.json'), 'utf8')).name === name);
+  const result = spawnSync(engine, ['--archive', 'status', path.join(catalog, id, 'archive')], { encoding: 'utf8', windowsHide: true });
+  assert.equal(result.status, 0, result.stderr);
+  return JSON.parse(result.stdout);
+}
+
+async function main() {
+  let ui = await launch();
+  await create(ui, 'Aurora', '42');
+  await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
+  await ui.evaluate(`document.querySelector('.saecula-observer-archive li button').click()`);
+  await ui.wait(`!!document.querySelector('.saecula-live-person')`);
+  await click(ui, '.saecula-history-tabs button', '/Comunità|Communities/');
+  await ui.wait(`!!document.querySelector('.saecula-observer-archive ul li button')`);
+  await ui.evaluate(`document.querySelector('.saecula-observer-archive ul li button').click()`);
+  await click(ui, '.saecula-observer-archive nav button', '/Conflitti|Conflicts/');
+  await click(ui, '.saecula-observer-controls button', '/Torna ai mondi|Back to worlds/');
+  await create(ui, 'Vespro', '18446744073709551615');
+  assert.notEqual(nativeStatus('Aurora').world_id, nativeStatus('Vespro').world_id);
+  await click(ui, '.saecula-observer-controls button', '/Sospendi mondo|Suspend world/');
+  await until(() => nativeStatus('Vespro').state === 'SUSPENDED', 'suspend from the observer');
+  await click(ui, '.saecula-observer-controls button', '/Torna ai mondi|Back to worlds/');
+  await ui.wait(catalogVisible);
+  const last = nativeStatus('Aurora').durable_tick;
+  await ui.close();
+  await until(() => nativeStatus('Aurora').durable_tick > last, 'continue after the window closes');
+  ui = await launch();
+  await ui.wait(catalogVisible);
+  const row = (name) => `[...document.querySelectorAll('.saecula-worlds > li')].find(row => row.querySelector('h3').textContent === '${name}')`;
+  await ui.wait(`!!(${row('Vespro')})`);
+  await ui.evaluate(`${row('Vespro')}.querySelectorAll('button')[1].click()`);
+  await ui.wait(mapVisible);
+  await click(ui, '.saecula-observer-controls button', '/Arresta motore|Stop engine/');
+  await ui.wait(catalogVisible);
+  await ui.wait(`!!(${row('Vespro')})`);
+  await ui.evaluate(`${row('Vespro')}.querySelector('.saecula-catalog-actions button:last-child').click()`);
+  await click(ui, '.saecula-worlds button', '/Concludi definitivamente|Conclude permanently/');
+  await until(() => nativeStatus('Vespro').state === 'CONCLUDED', 'permanent conclusion');
+  await ui.evaluate(`${row('Vespro')}.querySelector('button').click()`);
+  await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
+  assert.equal(await ui.evaluate(`!!document.querySelector('.saecula-observer-map canvas')`), false);
+  await ui.close();
+  console.log(JSON.stringify({ result: 'pass', profile, continuedAt: last }));
+}
+
+const timeout = setTimeout(() => { desktop?.kill(); process.exit(1); }, 180000);
+
+main().catch((error) => { console.error(error); process.exitCode = 1; })
+  .finally(async () => {
+    clearTimeout(timeout);
+    desktop?.kill();
+    let entries = [];
+    try { entries = readdirSync(catalog, { withFileTypes: true }); } catch { /* Startup may have failed before catalog initialization. */ }
+    for (const id of entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name)) {
+      try {
+        const entry = path.join(catalog, id);
+        const { launch, token } = JSON.parse(readFileSync(path.join(entry, 'runtime.json'), 'utf8'));
+        const log = readFileSync(path.join(entry, `${launch}.log`), 'utf8');
+        const port = log.match(/Saecula archive listening on http:\/\/127\.0\.0\.1:(\d+)/)?.[1];
+        if (port) await fetch(`http://127.0.0.1:${port}/saecula/v1/stop`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, signal: AbortSignal.timeout(10000) });
+      } catch { /* The disposable process may already be stopped. */ }
+    }
+  });

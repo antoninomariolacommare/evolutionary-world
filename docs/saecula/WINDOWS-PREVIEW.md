@@ -1,29 +1,12 @@
-# Saecula development preview for Windows x64
+# Saecula per Windows x64
 
-Extract the ZIP to a writable folder and open PowerShell there. The archive runtime and observer run locally. The package includes Electron, the native executables and the required renderer assets. Run the following to create a named archive in your Windows profile and open the observer.
+Estrai tutto lo ZIP in una cartella scrivibile e avvia `Saecula.exe`. Il catalogo funziona localmente e il pacchetto contiene il motore e il renderer.
 
-```powershell
-$archives = Join-Path $env:LOCALAPPDATA 'Saecula\worlds'
-New-Item -ItemType Directory -Path $archives -Force | Out-Null
-$world = Join-Path $archives 'First World'
-$bytes = New-Object byte[] 32
-$rng = [Security.Cryptography.RandomNumberGenerator]::Create()
-$rng.GetBytes($bytes)
-$rng.Dispose()
-$env:SAECULA_ARCHIVE_TOKEN = [BitConverter]::ToString($bytes).Replace('-', '').ToLowerInvariant()
-$env:SAECULA_ARCHIVE_PORT = '18700'
-Start-Process -FilePath '.\resources\bin\simulation-rs.exe' `
-  -ArgumentList '--archive', 'create', ('"{0}"' -f $world), '42' -WindowStyle Hidden
-Start-Process -FilePath '.\Saecula.exe'
-```
+1. Inserisci un nome e un seed, poi scegli **Crea mondo**.
+2. Usa la mappa, il censimento e le comunità per osservare il mondo. Seleziona un individuo per vedere la sua cronologia e, quando è vivo e attivo, i suoi bisogni, ricordi e rapporti attuali.
+3. Usa **Pausa** per fermare l’avanzamento senza chiudere la sessione. **Sospendi mondo** salva il checkpoint e libera il writer. **Arresta motore** salva e chiude il processo. Chiudendo soltanto la finestra, un mondo attivo continua ad avanzare.
+4. Dal catalogo, **Apri** consulta il mondo, **Riprendi** riavvia un mondo sospeso con un motore compatibile e **Concludi** chiude definitivamente il mondo dopo una conferma. Puoi riaprire i mondi conclusi per leggerne la cronologia.
 
-Choose a new folder name for a new world. To reopen a compatible world, use `resume` in place of `create` and omit the seed. To browse a concluded world, use `observe` in place of `create` and omit the seed. Start one native process per port and use the same terminal for both commands. The observer retains its configuration under `%APPDATA%\Saecula`.
+Saecula conserva i mondi in `%APPDATA%\Saecula\world-catalog` e le copie dei motori compatibili in `%APPDATA%\Saecula\archive-engines`. Conserva entrambe le cartelle nei backup. Sospendi o arresta i mondi prima di copiarli.
 
-Closing the observer leaves the simulation running. **Suspend world** writes a checkpoint and releases the writer. To checkpoint and stop the process, run this from the same terminal.
-
-```powershell
-Invoke-RestMethod "http://127.0.0.1:$env:SAECULA_ARCHIVE_PORT/saecula/v1/stop" `
-  -Method Post -Headers @{ Authorization = "Bearer $env:SAECULA_ARCHIVE_TOKEN" }
-```
-
-The preview displays the live map, census, recorded genealogy, vital events and available social events. Creating and reopening a world currently uses PowerShell. Keep a copy of the exact native executable alongside any world you intend to resume after changing builds.
+Un mondo creato con un motore precedente rimane consultabile. Prima di creare mondi con un motore incompatibile, concludi quelli precedenti dal catalogo. Se Saecula chiede il motore originale, conserva l’archivio e ripristina la build compatibile. Le build portatili leggono i dati dal profilo Windows anche dopo lo spostamento della cartella estratta.

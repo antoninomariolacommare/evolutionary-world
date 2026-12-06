@@ -9,6 +9,8 @@ No accepted Alpha or 1.0 release yet. This records merged product changes and ke
 - The Saecula development observer displays the native map and historical census in Electron. The native process can keep advancing after the window closes, and the observer can attach to a concluded archive in read-only mode.
 - Individual archive records show the first observation, recorded parent and child links, vital events and available social events. They remain accessible in concluded worlds.
 - The local Windows x64 development ZIP includes the native runtime, Electron observer, preview guide and upstream notices.
+- The desktop catalog creates, opens, suspends, resumes and concludes named worlds. The observer distinguishes live needs, memories and relations from archived observations, and includes community timelines and conflict filtering.
+- Saecula retains the executables used to create its managed worlds and blocks incompatible resume. Conclusion can recover a durable tail with a verified original executable. An update that cannot safely conclude a world leaves its archive in place and shows an error.
 
 ## Unreleased — foundation
 - PR #1: deterministic checkpoint v8, full RNG/runtime continuity and inherited fork CI publishing safeguards.

@@ -11,10 +11,10 @@ Updated 2026-12-06. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a`
 - Post-merge pipeline [47632558629](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558629) completed successfully, verified after the workflow documents were prepared. Cache-cleanup run [47632558515](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558515) reported startup_failure; inspect if relevant, not evidence of a motor failure. Recheck live results before implementation.
 
 ## What is not done
-The Saecula observer opens from the Windows preview ZIP or through `dev:archive` and attaches to one separately launched world. It shows the live map, census, recorded parent and child links, and available vital and social events. The world catalog, community history UI, engine update workflow and Alpha acceptance remain open. See [BACKLOG](BACKLOG.md) for all acceptance-critical work.
+The public [draft PR #7](https://github.com/antoninomariolacommare/evolutionary-world/pull/7) tracks `codex/saecula-alpha`. Its initial range of eight commits was scanned for credential patterns, binary changes and local-data paths before the authorized push. Generated packages and archives stay local.
 
 ## Next action
-Connect a desktop catalog to the runtime so a user can select, create and reopen named worlds. Add community history to the observer and verify a historical individual whose runtime state has been removed. Preserve the current IPC and writer boundaries.
+Verify the integrated catalog through the packaged Windows UI, including two named worlds, background execution, suspension, reopening, conclusion and archived community queries. Use disposable profiles for incompatible-engine and interruption drills.
 
 ## Active work register
 | Item | Evidence |

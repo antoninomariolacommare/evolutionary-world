@@ -7,6 +7,7 @@ import { useWorldStore } from '../state/worldStore'
 import { useUIStore } from '../state/store'
 import type { ArchiveRuntime, ArchiveStatus, CensusRecord } from './observer-bridge'
 import { ArchivePersonView } from './ArchivePersonView'
+import { CommunityView } from './CommunityView'
 import './archive-observer.css'
 
 const it = navigator.language.startsWith('it')
@@ -29,6 +30,7 @@ const label = {
   pause: it ? 'Pausa' : 'Pause',
   continue: it ? 'Continua' : 'Continue',
   suspend: it ? 'Sospendi mondo' : 'Suspend world',
+  stop: it ? 'Arresta motore' : 'Stop engine',
   census: it ? 'Censimento storico' : 'Historical census',
   coverage: it ? 'Osservazioni registrate dal tick' : 'Observations recorded from tick',
   partial: it
@@ -49,7 +51,13 @@ const label = {
     : 'The command failed. Check the world status.',
 }
 
-export default function ArchiveObserver() {
+export default function ArchiveObserver({
+  name,
+  back,
+}: {
+  name?: string
+  back?: { label: string; run: () => void }
+}) {
   const api = window.saeculaObserver!
   const [status, setStatus] = useState<ArchiveStatus>()
   const [runtime, setRuntime] = useState<ArchiveRuntime>()
@@ -60,6 +68,7 @@ export default function ArchiveObserver() {
   const [censusError, setCensusError] = useState(false)
   const [controlError, setControlError] = useState(false)
   const [busy, setBusy] = useState(false)
+  const [historyTab, setHistoryTab] = useState<'people' | 'communities'>('people')
   const selected = useUIStore((state) => state.selectedOrgId)
   const selectOrg = useUIStore((state) => state.selectOrg)
   const currentCursor = cursors[cursors.length - 1]
@@ -162,10 +171,33 @@ export default function ArchiveObserver() {
       <header className="saecula-observer-header">
         <div>
           <h1>Saecula</h1>
-          <p>{label.preview}</p>
+          {name && <p>{name}</p>}
         </div>
         <p role="status">{status ? label.states[status.state] : label.waiting}</p>
         <div className="saecula-observer-controls">
+          {back && (
+            <button disabled={busy} onClick={back.run}>
+              {back.label}
+            </button>
+          )}
+          {back && (
+            <button
+              disabled={busy || !runtime?.active}
+              onClick={async () => {
+                setBusy(true)
+                try {
+                  await api.stop()
+                  back.run()
+                } catch {
+                  setControlError(true)
+                } finally {
+                  setBusy(false)
+                }
+              }}
+            >
+              {label.stop}
+            </button>
+          )}
           <label>
             {label.speed}{' '}
             <select
@@ -227,7 +259,20 @@ export default function ArchiveObserver() {
                 {label.coverage} {status.start_tick}.
               </p>
               {status.origin === 'existing_checkpoint_partial_history' && <p>{label.partial}</p>}
-              {selected ? (
+              <nav className="saecula-history-tabs" aria-label={it ? 'Cronologia' : 'History'}>
+                <button aria-pressed={historyTab === 'people'} onClick={() => setHistoryTab('people')}>
+                  {label.census}
+                </button>
+                <button
+                  aria-pressed={historyTab === 'communities'}
+                  onClick={() => setHistoryTab('communities')}
+                >
+                  {it ? 'Comunità' : 'Communities'}
+                </button>
+              </nav>
+              {historyTab === 'communities' ? (
+                <CommunityView key={status.world_id} />
+              ) : selected ? (
                 <ArchivePersonView key={selected} id={selected} select={selectOrg} />
               ) : (
                 <>

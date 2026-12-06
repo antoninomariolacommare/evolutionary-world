@@ -256,7 +256,7 @@ test("boot writes the shell's log to the logs folder before any other boot step"
   const calls: string[] = [];
   const wiring = loadIndex({ singleInstance: true, calls });
   await assert.rejects(wiring.boot!(), /malformed window state/);
-  const log = calls.indexOf("log:/tmp/thehumanbox-test/main.log");
+  const log = calls.indexOf(`log:${path.join("/tmp/thehumanbox-test", "main.log")}`);
   assert.ok(log > -1, `calls: ${calls.join(", ")}`);
   assert.ok(log < calls.indexOf("csp:install"), `calls: ${calls.join(", ")}`);
   assert.ok(log < calls.indexOf("ipc:app:setLocale"), `calls: ${calls.join(", ")}`);

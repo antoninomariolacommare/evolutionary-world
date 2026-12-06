@@ -214,9 +214,8 @@ test("quit stops a simulation that is still loading instead of leaving it runnin
   await sim.stopSim();
   await rejected;
 
-  // The first signal must be the quit's SIGTERM; the start's own SIGKILL
-  // cleanup after the child is already gone is harmless.
-  assert.equal(child.signals[0], "SIGTERM");
+  // Windows uses the default kill. Unix sends SIGTERM explicitly.
+  assert.equal(child.signals[0], process.platform === "win32" ? "default" : "SIGTERM");
   assert.equal(child.signalCode, "SIGTERM");
   assert.equal(sim.activeSim(), null);
   assert.equal(sim.simLifecyclePending(), false);

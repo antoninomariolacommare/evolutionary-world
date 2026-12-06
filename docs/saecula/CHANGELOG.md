@@ -1,0 +1,13 @@
+# Saecula changelog
+
+No accepted Alpha or 1.0 release yet. This records merged product changes and keeps upstream version numbers distinct from Saecula releases. Add dated entries with PR/commit when merged; do not list planned features as shipped.
+
+## Unreleased — foundation
+- PR #1: deterministic checkpoint v8, full RNG/runtime continuity and inherited fork CI publishing safeguards.
+- PR #2: permanent native historical archive and genealogy, durable writer/checkpoints and headless queries.
+- PR #3: explicit world lifecycle and immutable conclusion, exact-engine recovery.
+- PR #4: structured social/community history with participant and community queries.
+- PR #5: preserve distinct attributed/emotional memories and retain significant positive/negative learned action values through pruning.
+- Product status: these features are available in the engine/headless path as documented; desktop integration and Windows delivery are outstanding.
+
+Next deliverable: a running Saecula Alpha build. See PRODUCT and BACKLOG.

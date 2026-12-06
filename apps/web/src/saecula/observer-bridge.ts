@@ -85,6 +85,7 @@ declare global {
     saeculaObserver?: {
       catalogMode(): Promise<boolean>
       listWorlds(): Promise<CatalogWorld[]>
+      importWorld(): Promise<void>
       createWorld(name: string, seed: string): Promise<string>
       openWorld(id: string, resume: boolean): Promise<void>
       concludeWorld(id: string): Promise<void>

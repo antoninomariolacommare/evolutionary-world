@@ -64,6 +64,10 @@ async function openObserver(): Promise<void> {
 
   handle("catalog-mode", async () => !external);
   handle("catalog-list", () => catalog.list());
+  handle("catalog-import", async () => {
+    const selection = await dialog.showOpenDialog(win, { properties: ["openDirectory"] });
+    if (!selection.canceled && selection.filePaths[0]) await catalog.importArchive(selection.filePaths[0]);
+  });
   handle("catalog-create", async (value) => {
     await releaseObservation();
     const result = await catalog.create(value);

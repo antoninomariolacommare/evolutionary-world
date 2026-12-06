@@ -9,4 +9,6 @@ Estrai tutto lo ZIP in una cartella scrivibile e avvia `Saecula.exe`. Il catalog
 
 Saecula conserva i mondi in `%APPDATA%\Saecula\world-catalog` e le copie dei motori compatibili in `%APPDATA%\Saecula\archive-engines`. Conserva entrambe le cartelle nei backup. Sospendi o arresta i mondi prima di copiarli.
 
+Usa **Apri archivio esistente** per aggiungere al catalogo una cartella di archivio scelta dal selettore di Windows. Saecula conserva un riferimento alla cartella originale.
+
 Un mondo creato con un motore precedente rimane consultabile. Prima di creare mondi con un motore incompatibile, concludi quelli precedenti dal catalogo. Se Saecula chiede il motore originale, conserva l’archivio e ripristina la build compatibile. Le build portatili leggono i dati dal profilo Windows anche dopo lo spostamento della cartella estratta.

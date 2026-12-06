@@ -13,15 +13,16 @@ const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "
 
 export interface Connection { port: number; token: string }
 interface ControlRecord { token: string; launch: string; mode: "create" | "resume" | "observe" }
-interface Metadata { name: string; seed: string; executable: string }
+interface Metadata { name: string; seed: string; executable: string; archivePath?: string }
 interface WorldStatus {
   state: "ACTIVE" | "SUSPENDED" | "CONCLUDED";
   engine_matches: boolean;
   engine_id: string;
   durable_tick: number;
   world_id: string;
+  seed?: string | null;
 }
-export interface CatalogWorld extends Metadata {
+export interface CatalogWorld extends Omit<Metadata, "archivePath"> {
   id: string;
   status?: WorldStatus;
   reachable: boolean;
@@ -82,7 +83,8 @@ export class WorldCatalog {
   }
 
   private async archive(entry: string): Promise<string> {
-    const archive = path.join(entry, "archive");
+    const meta = await this.metadata(entry);
+    const archive = meta.archivePath ?? path.join(entry, "archive");
     if (!(await fs.lstat(archive)).isDirectory()) throw new Error("La cartella dell’archivio non è valida.");
     return archive;
   }
@@ -105,7 +107,8 @@ export class WorldCatalog {
 
   private async metadata(entry: string): Promise<Metadata> {
     const record = await readRecord<Metadata>(path.join(entry, "world.json"));
-    if (!record || typeof record.name !== "string" || typeof record.seed !== "string" || !digest.test(record.executable)) {
+    if (!record || typeof record.name !== "string" || typeof record.seed !== "string" || !digest.test(record.executable)
+      || (record.archivePath !== undefined && (typeof record.archivePath !== "string" || !path.isAbsolute(record.archivePath)))) {
       throw new Error("Metadati del mondo mancanti o non validi.");
     }
     return record;
@@ -141,9 +144,9 @@ export class WorldCatalog {
         try { meta = await this.metadata(entry); } catch { continue; }
         try {
           const status = await this.status(entry);
-          worlds.push({ id, ...meta, status, reachable: status.state === "ACTIVE" && !!await this.connection(entry) });
+          worlds.push({ id, name: meta.name, seed: meta.seed, executable: meta.executable, status, reachable: status.state === "ACTIVE" && !!await this.connection(entry) });
         } catch (error) {
-          worlds.push({ id, ...meta, reachable: false, problem: (error as Error).message });
+          worlds.push({ id, name: meta.name, seed: meta.seed, executable: meta.executable, reachable: false, problem: (error as Error).message });
         }
       }
       return worlds.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
@@ -155,7 +158,7 @@ export class WorldCatalog {
     const token = randomBytes(32).toString("hex");
     const log = path.join(entry, `${launch}.log`);
     await writeRecord(path.join(entry, "runtime.json"), { launch, token, mode });
-    const args = ["--archive", mode, path.join(entry, "archive")];
+    const args = ["--archive", mode, mode === "create" ? path.join(entry, "archive") : await this.archive(entry)];
     if (seed !== undefined) args.push(seed);
     let startupError: Error | undefined;
     const fd = openSync(log, "wx", 0o600);
@@ -219,7 +222,7 @@ export class WorldCatalog {
         if (!candidate.isDirectory() || !worldId.test(candidate.name)) continue;
         const existing = await this.entry(candidate.name);
         const previous = await readRecord<Metadata>(path.join(existing, "world.json"));
-        if (!previous || previous.executable === executable) continue;
+        if (!previous || (previous.executable === executable && !previous.archivePath)) continue;
         let status: WorldStatus;
         try { status = await this.status(existing); } catch {
           throw new Error(`Aggiornamento bloccato. Verifica l’archivio di «${previous.name}» con il motore originale.`);
@@ -233,6 +236,31 @@ export class WorldCatalog {
       await fs.mkdir(entry);
       await writeRecord(path.join(entry, "world.json"), { name: name.trim(), seed, executable });
       return { id, connection: await this.launch(entry, "create", this.executable, seed) };
+    });
+  }
+
+  importArchive(directory: string): Promise<void> {
+    return this.ordered(async () => {
+      // Only a directory returned by the native chooser can reach this method.
+      const archive = await fs.realpath(directory);
+      if (!(await fs.lstat(archive)).isDirectory()) throw new Error("Seleziona la cartella di un archivio Saecula.");
+      const raw = await this.command(this.executable, "status", archive);
+      const status = JSON.parse(raw) as WorldStatus;
+      const seed = status.seed ?? "—";
+      await fs.mkdir(this.root, { recursive: true });
+      for (const candidate of await fs.readdir(this.root, { withFileTypes: true })) {
+        if (!candidate.isDirectory() || !worldId.test(candidate.name)) continue;
+        const entry = await this.entry(candidate.name);
+        const saved = await this.metadata(entry);
+        const existing = saved.archivePath ?? path.join(entry, "archive");
+        if (path.relative(existing, archive) === "") return;
+      }
+      const executable = await this.preserveEngine();
+      const entry = path.join(this.root, randomUUID());
+      await fs.mkdir(entry);
+      await writeRecord(path.join(entry, "world.json"), {
+        name: path.basename(archive) || status.world_id.slice(0, 12), seed, executable, archivePath: archive,
+      });
     });
   }
 
@@ -265,14 +293,17 @@ export class WorldCatalog {
       if (status.engine_matches) {
         await this.command(this.executable, "conclude", archive);
       } else {
-        // The current engine can safely seal an aligned archive. Tail recovery requires the exact original.
-        try { await this.command(this.executable, "conclude", archive); }
-        catch (error) {
-          if (!String(error).includes("original engine recovery required")) throw error;
-          let original: string;
-          try { original = await this.preservedEngine(entry); }
-          catch { throw new Error("Conclusione bloccata. Ripristina la build originale per recuperare gli ultimi eventi registrati."); }
+        // Prefer the verified original when retained. It can recover a durable tail before sealing.
+        const original = await this.preservedEngine(entry).catch(() => undefined);
+        if (original) {
           await this.command(original, "conclude", archive);
+        } else {
+          // A different engine can seal an already aligned archive without replaying it.
+          try { await this.command(this.executable, "conclude", archive); }
+          catch (error) {
+            if (!/original (?:engine|executable).*recover/i.test(String(error))) throw error;
+            throw new Error("Conclusione bloccata. Ripristina la build originale per recuperare gli ultimi eventi registrati.");
+          }
         }
       }
     });

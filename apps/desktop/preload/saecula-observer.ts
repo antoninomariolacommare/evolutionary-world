@@ -3,6 +3,7 @@ import { contextBridge, ipcRenderer } from "electron";
 contextBridge.exposeInMainWorld("saeculaObserver", {
   catalogMode: () => ipcRenderer.invoke("saecula:catalog-mode"),
   listWorlds: () => ipcRenderer.invoke("saecula:catalog-list"),
+  importWorld: () => ipcRenderer.invoke("saecula:catalog-import"),
   createWorld: (name: string, seed: string) => ipcRenderer.invoke("saecula:catalog-create", { name, seed }),
   openWorld: (id: string, resume: boolean) => ipcRenderer.invoke("saecula:catalog-open", { id, resume }),
   concludeWorld: (id: string) => ipcRenderer.invoke("saecula:catalog-conclude", id),

@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import ArchiveObserver from './ArchiveObserver'
 import type { CatalogWorld } from './observer-bridge'
+import { useUIStore } from '../state/store'
 
 const it = navigator.language.startsWith('it')
 const copy = {
@@ -8,6 +9,7 @@ const copy = {
   name: it ? 'Nome del mondo' : 'World name',
   create: it ? 'Crea mondo' : 'Create world',
   refresh: it ? 'Aggiorna' : 'Refresh',
+  import: it ? 'Apri archivio esistente' : 'Open existing archive',
   empty: it ? 'Crea un mondo per iniziare a osservarlo.' : 'Create a world to start observing.',
   open: it ? 'Apri' : 'Open',
   resume: it ? 'Riprendi' : 'Resume',
@@ -71,6 +73,7 @@ export default function ArchiveDesktop() {
     event.preventDefault()
     void act(async () => {
       const id = await api.createWorld(name, seed)
+      useUIStore.getState().selectOrg(null)
       setOpened({ id, name: name.trim() })
       setName('')
     })
@@ -102,9 +105,22 @@ export default function ArchiveDesktop() {
       <main className="saecula-catalog">
         <div className="saecula-catalog-heading">
           <h2>{copy.title}</h2>
-          <button disabled={busy} onClick={() => void act(async () => setWorlds(await api.listWorlds()))}>
-            {copy.refresh}
-          </button>
+          <div className="saecula-catalog-actions">
+            <button
+              disabled={busy}
+              onClick={() =>
+                void act(async () => {
+                  await api.importWorld()
+                  setWorlds(await api.listWorlds())
+                })
+              }
+            >
+              {copy.import}
+            </button>
+            <button disabled={busy} onClick={() => void act(async () => setWorlds(await api.listWorlds()))}>
+              {copy.refresh}
+            </button>
+          </div>
         </div>
         <form onSubmit={create}>
           <label>
@@ -144,6 +160,7 @@ export default function ArchiveDesktop() {
             const open = (resume: boolean) =>
               void act(async () => {
                 await api.openWorld(world.id, resume)
+                useUIStore.getState().selectOrg(null)
                 setOpened({ id: world.id, name: world.name })
               })
             return (

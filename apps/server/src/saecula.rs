@@ -47,7 +47,7 @@ pub(super) async fn run(args: &[OsString]) -> Result<()> {
         [command, directory] if command == "status" => {
             println!(
                 "{}",
-                serde_json::to_string(&world_history::status(Path::new(directory))?)?
+                serde_json::to_string(&observer_status(Path::new(directory))?)?
             );
             return Ok(());
         }
@@ -286,20 +286,21 @@ async fn snapshot(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
     }
 }
 
-async fn status(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
-    #[derive(Serialize)]
-    struct ObserverStatus {
-        #[serde(flatten)]
-        archive: world_history::WorldStatus,
-        seed: Option<String>,
-    }
+#[derive(Serialize)]
+struct ObserverStatus {
+    #[serde(flatten)]
+    archive: world_history::WorldStatus,
+    seed: Option<String>,
+}
 
-    read_archive(runtime, |directory| {
-        let archive = world_history::status(directory)?;
-        let seed = archive.initial.seed.map(|seed| seed.to_string());
-        Ok(ObserverStatus { archive, seed })
-    })
-    .await
+fn observer_status(directory: &Path) -> Result<ObserverStatus> {
+    let archive = world_history::status(directory)?;
+    let seed = archive.initial.seed.map(|seed| seed.to_string());
+    Ok(ObserverStatus { archive, seed })
+}
+
+async fn status(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
+    read_archive(runtime, observer_status).await
 }
 
 #[derive(Deserialize)]

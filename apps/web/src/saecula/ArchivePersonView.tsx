@@ -1,0 +1,206 @@
+import { useEffect, useState } from 'react'
+import type { ArchiveEvent, ArchivePerson, EventCursor, EventDomain } from './observer-bridge'
+
+const it = navigator.language.startsWith('it')
+const copy = {
+  close: it ? 'Torna al censimento' : 'Back to census',
+  loading: it ? 'Lettura della scheda…' : 'Loading the record…',
+  missing: it ? 'Nessuna registrazione per questa persona.' : 'No archived record for this person.',
+  error: it ? 'Impossibile leggere questa parte dell’archivio.' : 'Could not read this part of the archive.',
+  first: it ? 'Prima osservazione al tick' : 'First observed at tick',
+  generation: it ? 'Generazione' : 'Generation',
+  genealogy: it ? 'Genealogia registrata' : 'Recorded genealogy',
+  mother: it ? 'Madre' : 'Mother',
+  father: it ? 'Padre' : 'Father',
+  children: it ? 'Figli registrati' : 'Recorded children',
+  noParents: it ? 'Genitori non registrati.' : 'No recorded parents.',
+  noChildren: it ? 'Nessun figlio registrato.' : 'No recorded children.',
+  vital: it ? 'Eventi di vita' : 'Life events',
+  social: it ? 'Eventi sociali' : 'Social events',
+  unavailable: it
+    ? 'Questo archivio non contiene la cronologia sociale.'
+    : 'This archive does not support social history.',
+  noEvents: it ? 'Nessun evento registrato.' : 'No recorded events.',
+  more: it ? 'Carica altri' : 'Load more',
+}
+
+const vitalNames: Record<string, string> = it
+  ? {
+      individual_observed: 'Prima osservazione',
+      individual_born: 'Nascita',
+      pregnancy_ended: 'Fine della gravidanza',
+      individual_died: 'Morte',
+      individual_revived: 'Ritorno in vita',
+    }
+  : {
+      individual_observed: 'First observation',
+      individual_born: 'Birth',
+      pregnancy_ended: 'Pregnancy ended',
+      individual_died: 'Death',
+      individual_revived: 'Revival',
+    }
+
+function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
+  const api = window.saeculaObserver!
+  const [events, setEvents] = useState<ArchiveEvent[]>([])
+  const [available, setAvailable] = useState<boolean>()
+  const [after, setAfter] = useState<EventCursor>()
+  const [more, setMore] = useState(false)
+  const [failure, setFailure] = useState(false)
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let closed = false
+    setLoading(true)
+    setFailure(false)
+    void api
+      .events(id, domain, after)
+      .then(({ available, items }) => {
+        if (closed) return
+        setAvailable(available)
+        setEvents((current) => (after ? [...current, ...items] : items))
+        setMore(items.length > 0)
+      })
+      .catch(() => {
+        if (!closed) setFailure(true)
+      })
+      .finally(() => {
+        if (!closed) setLoading(false)
+      })
+    return () => {
+      closed = true
+    }
+  }, [api, id, domain, after])
+
+  return (
+    <section>
+      <h3>{copy[domain]}</h3>
+      {failure ? <p role="alert">{copy.error}</p> : available === false ? <p>{copy.unavailable}</p> : null}
+      {available && events.length === 0 && !loading && <p>{copy.noEvents}</p>}
+      <ul>
+        {events.map(({ sequence, ordinal, observation }) => (
+          <li key={`${sequence}:${ordinal}`}>
+            <strong>{vitalNames[observation.kind] ?? observation.kind.replaceAll('_', ' ')}</strong>
+            <span>
+              Tick {observation.tick}
+              {observation.reason && ` · ${observation.reason}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {more && (
+        <button
+          disabled={loading}
+          onClick={() => {
+            const last = events.at(-1)
+            if (last) setAfter([last.sequence, last.ordinal])
+          }}
+        >
+          {copy.more}
+        </button>
+      )}
+    </section>
+  )
+}
+
+export function ArchivePersonView({ id, select }: { id: string; select: (id: string | null) => void }) {
+  const api = window.saeculaObserver!
+  const [person, setPerson] = useState<ArchivePerson | null>()
+  const [children, setChildren] = useState<string[]>([])
+  const [failure, setFailure] = useState(false)
+  const [childFailure, setChildFailure] = useState(false)
+  const [childCursor, setChildCursor] = useState('')
+  const [moreChildren, setMoreChildren] = useState(false)
+  const [loadingChildren, setLoadingChildren] = useState(true)
+
+  useEffect(() => {
+    let closed = false
+    void api
+      .person(id)
+      .then((value) => {
+        if (!closed) setPerson(value)
+      })
+      .catch(() => {
+        if (!closed) setFailure(true)
+      })
+    return () => {
+      closed = true
+    }
+  }, [api, id])
+
+  useEffect(() => {
+    let closed = false
+    setLoadingChildren(true)
+    setChildFailure(false)
+    void api
+      .children(id, childCursor)
+      .then((page) => {
+        if (closed) return
+        setChildren((current) => (childCursor ? [...current, ...page] : page))
+        setMoreChildren(page.length === 25)
+      })
+      .catch(() => {
+        if (!closed) setChildFailure(true)
+      })
+      .finally(() => {
+        if (!closed) setLoadingChildren(false)
+      })
+    return () => {
+      closed = true
+    }
+  }, [api, id, childCursor])
+
+  const individual = person?.first.individual
+  return (
+    <div className="saecula-person">
+      <button onClick={() => select(null)}>{copy.close}</button>
+      {!person && <p role="status">{failure ? copy.error : person === null ? copy.missing : copy.loading}</p>}
+      {person && individual && (
+        <>
+          <h2>
+            {individual.custom_name || `${individual.name} ${individual.surname}`.trim() || individual.id}
+          </h2>
+          <p>
+            {copy.first} {person.first.tick} · {copy.generation} {individual.generation}
+          </p>
+          <section>
+            <h3>{copy.genealogy}</h3>
+            {person.parents.length === 0 && <p>{copy.noParents}</p>}
+            <ul>
+              {person.parents.map(([role, parent]) => (
+                <li key={`${role}:${parent}`}>
+                  <button title={parent} onClick={() => select(parent)}>
+                    {role === 'mother' ? copy.mother : role === 'father' ? copy.father : role} ·{' '}
+                    {parent.slice(0, 12)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            <h4>{copy.children}</h4>
+            {childFailure ? (
+              <p role="alert">{copy.error}</p>
+            ) : (
+              !loadingChildren && !children.length && <p>{copy.noChildren}</p>
+            )}
+            <ul>
+              {children.map((child) => (
+                <li key={child}>
+                  <button title={child} onClick={() => select(child)}>
+                    {child.slice(0, 12)}
+                  </button>
+                </li>
+              ))}
+            </ul>
+            {moreChildren && (
+              <button disabled={loadingChildren} onClick={() => setChildCursor(children.at(-1)!)}>
+                {copy.more}
+              </button>
+            )}
+          </section>
+          <PersonEvents id={id} domain="vital" />
+          <PersonEvents id={id} domain="social" />
+        </>
+      )}
+    </div>
+  )
+}

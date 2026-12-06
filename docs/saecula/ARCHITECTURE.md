@@ -43,6 +43,9 @@ Start `simulation-rs --archive create <new-directory> <u64-seed>` or `simulation
 | `GET /status` | World and timeline identity, archive schema, engine compatibility, provenance and durable position. The top-level `seed` uses a decimal string to preserve the full `u64` value in JavaScript. |
 | `GET /snapshot` | Full binary frame in the renderer's existing transport codec. Returns 409 when the process holds no active session. |
 | `GET /individuals?after=<id>&limit=<n>` | Historical census page ordered by ID. The limit defaults to 50 and accepts 1–100. Use `origin` and `start_tick` from `/status` to display archival coverage. |
+| `GET /individuals/{id}` | First recorded observation and recorded parent links. A missing individual returns `null`. |
+| `GET /individuals/{id}/children?after=<id>&limit=<n>` | Recorded child IDs ordered by ID, with the same page limits as the census. |
+| `GET /individuals/{id}/events?domain=<vital-or-social>&limit=<n>` | Events ordered by `(sequence, ordinal)`. Supply both `after_sequence` and `after_ordinal` to fetch the next page. `available: false` indicates an archive without social history support. An empty page with `available: true` means there were no more matching observations. |
 | `GET /runtime` | Whether this process holds the session, plus pause state and speed. |
 | `POST /runtime` | `{"control":"pause"}`, `{"control":"resume"}` or `{"control":"speed","mult":2}`. Resume here unpauses the live session. |
 | `POST /suspend` | Publishes the complete checkpoint and releases the writer lease. The process keeps serving historical reads. Start a new `--archive resume` process to reacquire the writer. Ctrl-C checkpoints and stops an active process. |

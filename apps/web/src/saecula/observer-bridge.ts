@@ -30,6 +30,25 @@ export interface CensusRecord {
   }
 }
 
+export type EventDomain = 'vital' | 'social'
+export type EventCursor = [sequence: number, ordinal: number]
+
+export interface ArchivePerson {
+  first: CensusRecord
+  parents: [role: string, id: string][]
+}
+
+export interface ArchiveEvent {
+  sequence: number
+  ordinal: number
+  observation: { tick: number; kind: string; reason?: string | null }
+}
+
+export interface ArchiveEventPage {
+  available: boolean
+  items: ArchiveEvent[]
+}
+
 declare global {
   interface Window {
     saeculaObserver?: {
@@ -37,6 +56,9 @@ declare global {
       runtime(): Promise<ArchiveRuntime>
       snapshot(): Promise<ArrayBuffer>
       individuals(after: string): Promise<CensusRecord[]>
+      person(id: string): Promise<ArchivePerson | null>
+      children(id: string, after: string): Promise<string[]>
+      events(id: string, domain: EventDomain, after?: EventCursor): Promise<ArchiveEventPage>
       pause(paused: boolean): Promise<ArchiveRuntime>
       speed(multiplier: number): Promise<ArchiveRuntime>
       suspend(): Promise<{ tick: number }>

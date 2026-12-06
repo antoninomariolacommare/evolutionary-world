@@ -66,6 +66,13 @@ async function openObserver(): Promise<void> {
     });
   }
 
+  function individualRoute(id: unknown): string {
+    if (typeof id !== "string" || !id || id === "." || id === ".." || Buffer.byteLength(id) > 256) {
+      throw new Error("Invalid individual ID.");
+    }
+    return `individuals/${encodeURIComponent(id)}`;
+  }
+
   handle("status", async () => (await request("status")).json());
   handle("runtime", async () => (await request("runtime")).json());
   handle("snapshot", async () => (await request("snapshot")).arrayBuffer());
@@ -73,6 +80,26 @@ async function openObserver(): Promise<void> {
     if (typeof after !== "string" || Buffer.byteLength(after) > 256) throw new Error("Invalid census cursor.");
     const query = new URLSearchParams({ after, limit: "25" });
     return (await request(`individuals?${query}`)).json();
+  });
+  handle("person", async (id) => (await request(individualRoute(id))).json());
+  handle("children", async (value) => {
+    const { id, after } = value as { id?: unknown; after?: unknown } ?? {};
+    if (typeof after !== "string" || Buffer.byteLength(after) > 256) throw new Error("Invalid child cursor.");
+    const query = new URLSearchParams({ after, limit: "25" });
+    return (await request(`${individualRoute(id)}/children?${query}`)).json();
+  });
+  handle("events", async (value) => {
+    const { id, domain, after } = value as { id?: unknown; domain?: unknown; after?: [number, number] } ?? {};
+    if (domain !== "vital" && domain !== "social") throw new Error("Invalid event domain.");
+    const query = new URLSearchParams({ domain, limit: "25" });
+    if (after !== undefined) {
+      if (!Array.isArray(after) || after.length !== 2 || !after.every((part) => Number.isSafeInteger(part) && part >= 0)) {
+        throw new Error("Invalid historical cursor.");
+      }
+      query.set("after_sequence", String(after[0]));
+      query.set("after_ordinal", String(after[1]));
+    }
+    return (await request(`${individualRoute(id)}/events?${query}`)).json();
   });
   handle("pause", async (paused) => {
     if (typeof paused !== "boolean") throw new Error("Invalid pause state.");

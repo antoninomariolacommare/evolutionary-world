@@ -55,9 +55,6 @@
 .saecula-observer select:disabled {
   opacity: 0.5;
 }
-.saecula-observer-archive button[aria-pressed='true'] {
-  background: #3b5034;
-}
 .saecula-observer-layout {
   flex: 1;
   min-height: 0;
@@ -109,4 +106,16 @@
 .saecula-observer .saecula-observer-error {
   padding: 6px 24px;
   color: #f0bf94;
+}
+.saecula-person h2 {
+  margin-top: 12px;
+}
+.saecula-person h3,
+.saecula-person h4 {
+  margin: 0 0 5px;
+}
+.saecula-person section {
+  border-top: 1px solid #485347;
+  margin-top: 10px;
+  padding-top: 10px;
 }

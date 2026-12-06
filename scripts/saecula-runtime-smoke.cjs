@@ -58,6 +58,18 @@ async function main() {
   assert.equal(initial.origin, 'initial_census');
   const people = await (await request(runtime, 'individuals?limit=2')).json();
   assert.equal(people.length, 2);
+  const personRoute = `individuals/${encodeURIComponent(people[0].individual.id)}`;
+  const person = await (await request(runtime, personRoute)).json();
+  assert.deepEqual(person.first, people[0]);
+  assert.deepEqual(person.parents, []);
+  assert.deepEqual(await (await request(runtime, `${personRoute}/children`)).json(), []);
+  const firstEvent = await (await request(runtime, `${personRoute}/events?domain=vital&limit=1`)).json();
+  assert.deepEqual(firstEvent, { available: true, items: [{ sequence: 0, ordinal: firstEvent.items[0].ordinal, observation: people[0] }] });
+  await request(runtime, `${personRoute}/events?domain=vital&after_sequence=0`, { status: 400 });
+  const social = await (await request(runtime, `${personRoute}/events?domain=social`)).json();
+  assert.equal(social.available, true);
+  assert.ok(Array.isArray(social.items));
+  assert.equal(await (await request(runtime, 'individuals/no-record')).json(), null);
   await request(runtime, 'individuals?limit=101', { status: 400 });
   const next = await (await request(runtime, `individuals?limit=2&after=${encodeURIComponent(people[1].individual.id)}`)).json();
   assert.ok(next.length > 0);
@@ -99,6 +111,7 @@ async function main() {
   const archived = await start('observe', world);
   assert.equal((await (await request(archived, 'status')).json()).state, 'CONCLUDED');
   assert.deepEqual(await (await request(archived, 'individuals?limit=2')).json(), people);
+  assert.deepEqual(await (await request(archived, personRoute)).json(), person);
   await request(archived, 'runtime', { method: 'POST', body: { control: 'resume' }, status: 409 });
   await request(archived, 'stop', { method: 'POST', auth: false, status: 401 });
   await request(archived, 'stop', { method: 'POST', status: 204 });

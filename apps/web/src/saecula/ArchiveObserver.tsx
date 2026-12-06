@@ -6,6 +6,7 @@ import { loadBinaryFrameDecoder, parseWorldFrame } from '../simulation/wire'
 import { useWorldStore } from '../state/worldStore'
 import { useUIStore } from '../state/store'
 import type { ArchiveRuntime, ArchiveStatus, CensusRecord } from './observer-bridge'
+import { ArchivePersonView } from './ArchivePersonView'
 import './archive-observer.css'
 
 const it = navigator.language.startsWith('it')
@@ -68,12 +69,23 @@ export default function ArchiveObserver() {
     let closed = false
     let timer: ReturnType<typeof setTimeout>
     let currentTick: number | undefined
+    let worldId: string | undefined
     let pending: Promise<void> | undefined
-    const caches: MergeCaches = { organisms: new Map(), animals: new Map(), grid: null, prevWorld: null }
+    let caches: MergeCaches = { organisms: new Map(), animals: new Map(), grid: null, prevWorld: null }
     async function poll() {
       try {
         const [archive, run] = await Promise.all([api.status(), api.runtime()])
         if (closed) return
+        if (worldId && worldId !== archive.world_id) {
+          currentTick = undefined
+          caches = { organisms: new Map(), animals: new Map(), grid: null, prevWorld: null }
+          useWorldStore.setState({ world: null, byId: new Map() })
+          setWorld(undefined)
+          selectOrg(null)
+          setCensus(undefined)
+          setCursors([''])
+        }
+        worldId = archive.world_id
         setStatus(archive)
         setRuntime(run)
         if (run.active && !document.hidden && currentTick !== archive.durable_tick) {
@@ -112,7 +124,7 @@ export default function ArchiveObserver() {
       closed = true
       clearTimeout(timer)
     }
-  }, [api])
+  }, [api, selectOrg])
 
   useEffect(() => {
     let closed = false
@@ -211,44 +223,47 @@ export default function ArchiveObserver() {
                 <dd title={status.engine_id}>{status.engine_id.slice(0, 12)}</dd>
               </dl>
               {!status.engine_matches && <p>{label.engineMismatch}</p>}
-              <h2>{label.census}</h2>
               <p>
                 {label.coverage} {status.start_tick}.
               </p>
               {status.origin === 'existing_checkpoint_partial_history' && <p>{label.partial}</p>}
-              {censusError && <p role="alert">{label.censusError}</p>}
-              {census?.length === 0 && <p>{label.empty}</p>}
-              <ul>
-                {census?.map(({ individual, tick }) => (
-                  <li key={individual.id}>
-                    <button
-                      aria-pressed={selected === individual.id}
-                      onClick={() => selectOrg(individual.id)}
-                    >
-                      {individual.custom_name ||
-                        `${individual.name} ${individual.surname}`.trim() ||
-                        label.unknown}
+              {selected ? (
+                <ArchivePersonView key={selected} id={selected} select={selectOrg} />
+              ) : (
+                <>
+                  <h2>{label.census}</h2>
+                  {censusError && <p role="alert">{label.censusError}</p>}
+                  {census?.length === 0 && <p>{label.empty}</p>}
+                  <ul>
+                    {census?.map(({ individual, tick }) => (
+                      <li key={individual.id}>
+                        <button onClick={() => selectOrg(individual.id)}>
+                          {individual.custom_name ||
+                            `${individual.name} ${individual.surname}`.trim() ||
+                            label.unknown}
+                        </button>
+                        <span>
+                          {label.observation} {tick} · {label.generation} {individual.generation}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                  <nav aria-label={label.census}>
+                    <button disabled={cursors.length < 2} onClick={() => setCursors(cursors.slice(0, -1))}>
+                      {label.previous}
                     </button>
-                    <span>
-                      {label.observation} {tick} · {label.generation} {individual.generation}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-              <nav aria-label={label.census}>
-                <button disabled={cursors.length < 2} onClick={() => setCursors(cursors.slice(0, -1))}>
-                  {label.previous}
-                </button>
-                <button
-                  disabled={census?.length !== 25}
-                  onClick={() => {
-                    const last = census?.at(-1)
-                    if (last) setCursors([...cursors, last.individual.id])
-                  }}
-                >
-                  {label.next}
-                </button>
-              </nav>
+                    <button
+                      disabled={census?.length !== 25}
+                      onClick={() => {
+                        const last = census?.at(-1)
+                        if (last) setCursors([...cursors, last.individual.id])
+                      }}
+                    >
+                      {label.next}
+                    </button>
+                  </nav>
+                </>
+              )}
             </>
           )}
         </aside>

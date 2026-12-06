@@ -2,7 +2,7 @@
 
 use crate::{runtime::RuntimeControl, transport};
 use axum::{
-    extract::{Query, Request, State},
+    extract::{Path as AxumPath, Query, Request, State},
     http::{header, HeaderValue, StatusCode},
     middleware::{self, Next},
     response::{IntoResponse, Response},
@@ -24,7 +24,7 @@ use tokio::{
     sync::{Mutex, Notify},
     task,
 };
-use world_history::{Reader, Result, Session};
+use world_history::{Reader, Result, Session, SocialFilter};
 
 const CHECKPOINT_INTERVAL: u64 = 600;
 const BASE_TICK_MS: u64 = 100;
@@ -114,6 +114,9 @@ fn router(runtime: Arc<ArchiveRuntime>, bearer: HeaderValue) -> Router {
         .route("/saecula/v1/status", get(status))
         .route("/saecula/v1/snapshot", get(snapshot))
         .route("/saecula/v1/individuals", get(individuals))
+        .route("/saecula/v1/individuals/{id}", get(person))
+        .route("/saecula/v1/individuals/{id}/children", get(children))
+        .route("/saecula/v1/individuals/{id}/events", get(person_events))
         .route("/saecula/v1/runtime", get(control_status).post(control))
         .route("/saecula/v1/suspend", post(suspend))
         .route("/saecula/v1/stop", post(stop))
@@ -268,21 +271,117 @@ struct IndividualsPage {
     limit: Option<usize>,
 }
 
+impl IndividualsPage {
+    fn checked(self) -> Option<(String, usize)> {
+        let after = self.after.unwrap_or_default();
+        let limit = self.limit.unwrap_or(50);
+        (after.len() <= 256 && (1..=100).contains(&limit)).then_some((after, limit))
+    }
+}
+
 async fn individuals(
     State(runtime): State<Arc<ArchiveRuntime>>,
     Query(query): Query<IndividualsPage>,
 ) -> Response {
-    let after = query.after.unwrap_or_default();
-    let limit = query.limit.unwrap_or(50);
-    if after.len() > 256 || !(1..=100).contains(&limit) {
+    let Some((after, limit)) = query.checked() else {
         return (
             StatusCode::BAD_REQUEST,
             "invalid individual cursor or page limit (1..=100)",
         )
             .into_response();
-    }
+    };
     read_archive(runtime, move |directory| {
         Reader::open(directory)?.individuals(&after, limit)
+    })
+    .await
+}
+
+fn valid_individual(id: &str) -> bool {
+    !id.is_empty() && id.len() <= 256
+}
+
+async fn person(State(runtime): State<Arc<ArchiveRuntime>>, AxumPath(id): AxumPath<String>) -> Response {
+    if !valid_individual(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    read_archive(runtime, move |directory| {
+        let reader = Reader::open(directory)?;
+        let Some(first) = reader.individual(&id)? else {
+            return Ok(serde_json::Value::Null);
+        };
+        Ok(serde_json::json!({"first": first, "parents": reader.parents(&id)?}))
+    })
+    .await
+}
+
+async fn children(
+    State(runtime): State<Arc<ArchiveRuntime>>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<IndividualsPage>,
+) -> Response {
+    let Some((after, limit)) = query.checked() else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    if !valid_individual(&id) {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    read_archive(runtime, move |directory| {
+        Reader::open(directory)?.children(&id, &after, limit)
+    })
+    .await
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "snake_case")]
+enum EventDomain {
+    Vital,
+    Social,
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct EventPage {
+    domain: EventDomain,
+    after_sequence: Option<u64>,
+    after_ordinal: Option<u64>,
+    limit: Option<usize>,
+}
+
+async fn person_events(
+    State(runtime): State<Arc<ArchiveRuntime>>,
+    AxumPath(id): AxumPath<String>,
+    Query(query): Query<EventPage>,
+) -> Response {
+    let after = query.after_sequence.zip(query.after_ordinal);
+    let limit = query.limit.unwrap_or(25);
+    if !valid_individual(&id)
+        || !(1..=100).contains(&limit)
+        || query.after_sequence.is_some() != query.after_ordinal.is_some()
+        || after.is_some_and(|(sequence, ordinal)| {
+            i64::try_from(sequence).is_err() || i64::try_from(ordinal).is_err()
+        })
+    {
+        return StatusCode::BAD_REQUEST.into_response();
+    }
+    read_archive(runtime, move |directory| {
+        let reader = Reader::open(directory)?;
+        match query.domain {
+            EventDomain::Vital => Ok(serde_json::json!({
+                "available": true,
+                "items": reader.events(Some(&id), after, limit)?,
+            })),
+            EventDomain::Social => {
+                let available = reader.social_available()?;
+                let filter = SocialFilter {
+                    individual: Some(&id),
+                    ..Default::default()
+                };
+                Ok(serde_json::json!({
+                    "available": available,
+                    "items": reader.social(filter, after, limit)?,
+                }))
+            }
+        }
     })
     .await
 }

@@ -1,0 +1,262 @@
+//! Loopback runtime for an explicitly selected permanent world archive.
+
+use crate::{runtime::RuntimeControl, transport};
+use axum::{
+    extract::{Query, Request, State},
+    http::{header, HeaderValue, StatusCode},
+    middleware::{self, Next},
+    response::{IntoResponse, Response},
+    routing::{get, post},
+    Json, Router,
+};
+use serde::{Deserialize, Serialize};
+use std::{
+    ffi::OsString,
+    future::IntoFuture,
+    io,
+    net::Ipv4Addr,
+    path::{Path, PathBuf},
+    sync::{atomic::AtomicU64, Arc},
+    time::Instant,
+};
+use tokio::{net::TcpListener, sync::Mutex, task};
+use world_history::{Reader, Result, Session};
+
+const CHECKPOINT_INTERVAL: u64 = 600;
+const BASE_TICK_MS: u64 = 100;
+
+struct ArchiveRuntime {
+    directory: PathBuf,
+    session: Mutex<Option<Session>>,
+    control: RuntimeControl,
+    frame_clock: AtomicU64,
+}
+
+pub(super) async fn run(args: &[OsString]) -> Result<()> {
+    let (directory, seed) = match args {
+        [command, directory, seed] if command == "create" => {
+            let seed = seed.to_str().and_then(|value| value.parse::<u64>().ok());
+            (
+                directory,
+                Some(seed.ok_or_else(|| io::Error::other("invalid u64 seed"))?),
+            )
+        }
+        [command, directory] if command == "resume" => (directory, None),
+        _ => {
+            return Err(io::Error::other(
+                "usage: simulation-rs --archive create <new-directory> <seed> | resume <directory>",
+            )
+            .into())
+        }
+    };
+    let token = std::env::var("SAECULA_ARCHIVE_TOKEN").unwrap_or_default();
+    if token.len() != 64 || !token.bytes().all(|byte| byte.is_ascii_hexdigit()) {
+        return Err(io::Error::other("SAECULA_ARCHIVE_TOKEN must be 32 random bytes encoded as hex").into());
+    }
+    let bearer = HeaderValue::from_str(&format!("Bearer {token}"))?;
+    let port = match std::env::var("SAECULA_ARCHIVE_PORT") {
+        Ok(port) => port.parse::<u16>()?,
+        Err(std::env::VarError::NotPresent) => 0,
+        Err(error) => return Err(error.into()),
+    };
+    let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
+    let directory = PathBuf::from(directory);
+    let session = match seed {
+        Some(seed) => {
+            // Reserve a fresh directory atomically. Legacy saves are never opened for writing here.
+            std::fs::create_dir(&directory)?;
+            Session::create(&directory, sim_core::sim::simulation::Simulation::new(seed))?
+        }
+        None => Session::resume(&directory)?,
+    };
+    let runtime = Arc::new(ArchiveRuntime {
+        directory,
+        session: Mutex::new(Some(session)),
+        control: RuntimeControl::new(BASE_TICK_MS),
+        frame_clock: AtomicU64::new(0),
+    });
+    let app = router(runtime.clone(), bearer);
+    println!("Saecula archive listening on http://{}", listener.local_addr()?);
+    tokio::select! {
+        result = axum::serve(listener, app).into_future() => result?,
+        result = runtime.advance() => result?,
+        _ = crate::runtime::shutdown_signal() => {}
+    }
+    runtime.suspend().await?;
+    Ok(())
+}
+
+fn router(runtime: Arc<ArchiveRuntime>, bearer: HeaderValue) -> Router {
+    Router::new()
+        .route("/saecula/v1/status", get(status))
+        .route("/saecula/v1/snapshot", get(snapshot))
+        .route("/saecula/v1/individuals", get(individuals))
+        .route("/saecula/v1/runtime", get(control_status).post(control))
+        .route("/saecula/v1/suspend", post(suspend))
+        .layer(middleware::from_fn_with_state(bearer, authorize))
+        .with_state(runtime)
+}
+
+async fn authorize(State(bearer): State<HeaderValue>, request: Request, next: Next) -> Response {
+    if request.headers().get(header::AUTHORIZATION) != Some(&bearer) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let mut response = next.run(request).await;
+    response
+        .headers_mut()
+        .insert(header::CACHE_CONTROL, HeaderValue::from_static("no-store"));
+    response
+}
+
+impl ArchiveRuntime {
+    async fn advance(&self) -> Result<()> {
+        loop {
+            let started = Instant::now();
+            {
+                let mut session = self.session.lock().await;
+                if let Some(session) = session.as_mut().filter(|_| !self.control.paused()) {
+                    task::block_in_place(|| -> Result<()> {
+                        for _ in 0..self.control.steps_per_period() {
+                            session.step()?;
+                            if session.position().is_multiple_of(CHECKPOINT_INTERVAL) {
+                                session.checkpoint()?;
+                            }
+                        }
+                        Ok(())
+                    })?;
+                }
+            }
+            crate::runtime::sleep_until_period_end(started, self.control.tick_ms()).await;
+            // An over-budget tick must still yield to observers and shutdown.
+            task::yield_now().await;
+        }
+    }
+
+    async fn suspend(&self) -> Result<Option<world_history::Checkpoint>> {
+        let mut guard = self.session.lock().await;
+        guard
+            .take()
+            .map(|mut session| task::block_in_place(|| session.checkpoint()))
+            .transpose()
+    }
+}
+
+#[derive(Serialize)]
+struct RuntimeStatus {
+    active: bool,
+    paused: bool,
+    speed: f64,
+}
+
+impl ArchiveRuntime {
+    fn control_status(&self, active: bool) -> RuntimeStatus {
+        RuntimeStatus {
+            active,
+            paused: self.control.paused(),
+            speed: self.control.speed(),
+        }
+    }
+}
+
+async fn control_status(State(runtime): State<Arc<ArchiveRuntime>>) -> Json<RuntimeStatus> {
+    let session = runtime.session.lock().await;
+    Json(runtime.control_status(session.is_some()))
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "control", rename_all = "snake_case", deny_unknown_fields)]
+enum Control {
+    Pause,
+    Resume,
+    Speed { mult: f64 },
+}
+
+async fn control(State(runtime): State<Arc<ArchiveRuntime>>, Json(command): Json<Control>) -> Response {
+    let session = runtime.session.lock().await;
+    if session.is_none() {
+        return StatusCode::CONFLICT.into_response();
+    }
+    match command {
+        Control::Pause => runtime.control.set_paused(true),
+        Control::Resume => runtime.control.set_paused(false),
+        Control::Speed { mult } => {
+            if runtime.control.set_speed(mult).is_none() {
+                return (StatusCode::BAD_REQUEST, "speed must be 0.25x to 50x").into_response();
+            }
+        }
+    }
+    Json(runtime.control_status(true)).into_response()
+}
+
+async fn suspend(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
+    match runtime.suspend().await {
+        Ok(Some(checkpoint)) => Json(checkpoint).into_response(),
+        Ok(None) => StatusCode::CONFLICT.into_response(),
+        Err(error) => archive_error(error.as_ref()),
+    }
+}
+
+async fn snapshot(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
+    let mut guard = runtime.session.lock().await;
+    let Some(session) = guard.as_mut() else {
+        return StatusCode::CONFLICT.into_response();
+    };
+    let frame = task::block_in_place(|| session.observer_frame());
+    let frame_id = transport::next_frame_id(&runtime.frame_clock);
+    let captured_at = transport::now_ms();
+    drop(guard);
+    match task::block_in_place(|| transport::encode_frame(frame, frame_id, captured_at, "full")) {
+        Some(bytes) => ([(header::CONTENT_TYPE, "application/msgpack")], bytes).into_response(),
+        None => StatusCode::INTERNAL_SERVER_ERROR.into_response(),
+    }
+}
+
+async fn status(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
+    read_archive(runtime, world_history::status).await
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+struct IndividualsPage {
+    after: Option<String>,
+    limit: Option<usize>,
+}
+
+async fn individuals(
+    State(runtime): State<Arc<ArchiveRuntime>>,
+    Query(query): Query<IndividualsPage>,
+) -> Response {
+    let after = query.after.unwrap_or_default();
+    let limit = query.limit.unwrap_or(50);
+    if after.len() > 256 || !(1..=100).contains(&limit) {
+        return (
+            StatusCode::BAD_REQUEST,
+            "invalid individual cursor or page limit (1..=100)",
+        )
+            .into_response();
+    }
+    read_archive(runtime, move |directory| {
+        Reader::open(directory)?.individuals(&after, limit)
+    })
+    .await
+}
+
+async fn read_archive<T: Serialize + Send + 'static>(
+    runtime: Arc<ArchiveRuntime>,
+    read: impl FnOnce(&Path) -> Result<T> + Send + 'static,
+) -> Response {
+    match task::spawn_blocking(move || read(&runtime.directory)).await {
+        Ok(Ok(value)) => Json(value).into_response(),
+        Ok(Err(error)) => archive_error(error.as_ref()),
+        Err(error) => archive_error(&error),
+    }
+}
+
+fn archive_error(error: &dyn std::error::Error) -> Response {
+    tracing::error!(target: "saecula", "{error}");
+    (
+        StatusCode::INTERNAL_SERVER_ERROR,
+        "archive operation failed; check the runtime log",
+    )
+        .into_response()
+}

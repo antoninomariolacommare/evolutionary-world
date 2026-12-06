@@ -5,8 +5,8 @@ This is an integration contract, not a claim of implemented Alpha. Keep [the exi
 ## Existing, verified repository structure
 - `crates/sim-core`: shared Rust simulation, decisions and rules; deterministic v8 checkpoints. Native/WASM support.
 - `crates/world-history`: native SQLite historical archive, writer lease, atomic checkpoint/manifest, replay verification, lifecycle and read-only paginated queries. Archive formats 1–3 readable; v3 social/vital events share order and hash chain. Session owns Simulation in autonomous headless mode.
-- `crates/headless`: autonomous CLI and tests. The permanent archive is integrated here, NOT yet in the desktop/server.
-- `apps/server`: existing native tick loop, WebSocket/HTTP, world storage/archive, memory pressure and rollover. Its older save and memory paths are not equivalent to world-history.
+- `crates/headless`: autonomous CLI, archive queries and permanent conclusion.
+- `apps/server`: the opt-in `--archive` mode runs a `world-history::Session` with its own loopback API. The inherited WebSocket server keeps its existing save and memory paths. Electron still launches that inherited mode.
 - `apps/web`: React/WebGL observer plus browser WASM runtime.
 - `apps/desktop`: Electron main/preload, native server launcher, UI and installer configuration; still inherited upstream product configuration.
 
@@ -32,6 +32,21 @@ Core and Desktop agree contract before parallel implementation:
 - Keep objective archive, subjective memory and authoritative checkpoint separate. Old engine identity and archives remain unchanged. Preserve compatible binary/environment where recovery requires it; do not promise automatic sealing of a durable tail with a mismatched binary. Require compatible recovery or block update. Aligned old archives may be concluded only through verified supported lifecycle APIs.
 - Bind observer server to loopback by default; validate path/ID inputs, prevent directory traversal, restrict renderer IPC/API privileges, and keep local secrets and archives out of logs and telemetry. A local API must not be writable by arbitrary websites. Disable inherited external update/analytics/deployment paths where applicable.
 - Packaging: adapt existing Electron builder and native binary bundling, create a fork-specific Windows CI artifact path without re-enabling upstream publishing. Test installed/portable product, not only dev server. Actual Windows user-data path, update strategy, API schema and runtime process ownership must be documented when implemented.
+
+## Local archive API in development
+
+Start `simulation-rs --archive create <new-directory> <u64-seed>` or `simulation-rs --archive resume <directory>`. Create requires an existing parent and reserves a new directory. The server prints its loopback URL when ready. Set `SAECULA_ARCHIVE_TOKEN` to 32 random bytes encoded as hex and pass `Authorization: Bearer <token>` on every API request. `SAECULA_ARCHIVE_PORT` is optional and defaults to an OS-assigned port. The API accepts no paths and serves no cross-origin browser clients. Keep the token in the Electron main process when wiring the renderer.
+
+| Route under `/saecula/v1` | Result |
+|---|---|
+| `GET /status` | World and timeline identity, archive schema, engine compatibility, provenance and durable position. |
+| `GET /snapshot` | Full binary frame in the renderer's existing transport codec. Returns 409 when the process holds no active session. |
+| `GET /individuals?after=<id>&limit=<n>` | Historical census page ordered by ID. The limit defaults to 50 and accepts 1–100. Use `origin` and `start_tick` from `/status` to display archival coverage. |
+| `GET /runtime` | Whether this process holds the session, plus pause state and speed. |
+| `POST /runtime` | `{"control":"pause"}`, `{"control":"resume"}` or `{"control":"speed","mult":2}`. Resume here unpauses the live session. |
+| `POST /suspend` | Publishes the complete checkpoint and releases the writer lease. The process keeps serving historical reads. Start a new `--archive resume` process to reacquire the writer. Ctrl-C checkpoints and stops an active process. |
+
+Only `Session::step` advances the simulation. A failed tick or periodic checkpoint stops the writer. A failed suspend releases the session and reports failure, leaving the durable archive available for exact-engine recovery. The existing headless `history conclude` command can seal a suspended archive. This development API does not expose a world catalog or mutate historical data.
 
 ## Existing technical contracts
 [Persistence](../deterministic-persistence.md) · [Permanent history](../permanent-world-history.md) · [Lifecycle](../world-lifecycle.md) · [Social history](../social-history.md) · [Cognitive audit](../validation/cognition/Rapporto-6A.md) · [Cognitive fixes](../validation/cognition/6B1.md).

@@ -9,6 +9,7 @@ mod desktop_lock;
 mod rollover;
 mod router;
 mod runtime;
+mod saecula;
 mod sandbox_guard;
 mod startup;
 mod state;
@@ -48,6 +49,15 @@ use transport::{
 
 #[tokio::main]
 async fn main() {
+    let mut args = std::env::args_os().skip(1);
+    if args.next().is_some_and(|arg| arg == "--archive") {
+        startup::init_tracing();
+        if let Err(error) = saecula::run(&args.collect::<Vec<_>>()).await {
+            eprintln!("Saecula archive runtime stopped: {error}");
+            std::process::exit(1);
+        }
+        return;
+    }
     if let Err(error) = claim_desktop_data_lock_from_env() {
         eprintln!("simulation-rs refused desktop data ownership: {error}");
         std::process::exit(1);

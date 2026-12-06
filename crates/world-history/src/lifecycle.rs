@@ -69,7 +69,7 @@ pub fn status(dir: &Path) -> Result<WorldStatus> {
     let lock = File::open(dir.join("history.lock"))?;
     let active = match FileExt::try_lock_shared(&lock) {
         Ok(()) => false,
-        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => true,
+        Err(e) if e.raw_os_error() == fs2::lock_contended_error().raw_os_error() => true,
         Err(e) => return Err(e.into()),
     };
     let reader = Reader::open(dir)?;

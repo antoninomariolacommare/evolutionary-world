@@ -1,6 +1,6 @@
 # Current status / handoff
 
-Updated 2026-12-06. Baseline: main commit `e45772d3092ce898984c6f72ddfcd8c4ed7ea5f9` (merged PR5). This is a snapshot, not a substitute for checking Git and current CI.
+Updated 2026-12-06. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a` (merged PR6). Local `main` and `origin/main` matched when the branch was created. No open PRs or other worktrees were present at setup.
 
 ## What is done
 - PR1: deterministic full checkpoints and fork CI safeguards.
@@ -11,29 +11,22 @@ Updated 2026-12-06. Baseline: main commit `e45772d3092ce898984c6f72ddfcd8c4ed7ea
 - Post-merge pipeline [47632558629](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558629) completed successfully, verified after the workflow documents were prepared. Cache-cleanup run [47632558515](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558515) reported startup_failure; inspect if relevant, not evidence of a motor failure. Recheck live results before implementation.
 
 ## What is not done
-No accepted Saecula Windows Alpha, no integrated native observer/archive, no automatic safe incompatible-engine update workflow, no verified long-duration Windows run. The existing browser/desktop source is upstream-derived; do not describe it as an integrated Saecula build. Known residual cognition issues tracked in BACKLOG.
+The opt-in runtime can create and resume one archive, serve an authenticated observer API and checkpoint on suspend. Electron still defaults to the inherited simulation. The Saecula world catalog, integrated historical UI, engine update workflow, Windows packaging and Alpha QA remain open. See [BACKLOG](BACKLOG.md) for all acceptance-critical work.
 
 ## Next action
-After the workflow documents are merged, start the Alpha integration from latest main. Verify actual post-merge CI. Inspect local worktrees and existing remote branches before editing. Assign A01 to Core/implementation lead; define one authoritative native runtime and shared contract with Desktop; immediately aim for a runnable Windows vertical slice covering A02/A03/A05, with A04 and A06 required for Alpha acceptance. No repeat audit. If credits are limited, one agent may own the vertical slice and a later independent QA session reviews it. No main merge or public release without owner approval.
+Carry the local API into Electron through narrowly scoped IPC. Keep the bearer token in the main process. Reuse the renderer's binary frame decoder and keep the inherited mode isolated while the Alpha catalog is built. Extend the archive API with paginated person, genealogy and social queries, then test a disposable world through the Electron process and renderer.
 
 ## Active work register
-No Alpha assignment or code branch created by this documentation setup. Unknown local worktrees must be checked by the next coding agent.
-
-Update this section at each meaningful checkpoint, not after every message. For concurrent assignments append one short entry per branch; the integration owner reconciles after integration.
-
-```text
-Updated UTC:
-Task ID / owner:
-Base / branch / worktree:
-Last committed SHA / remote pushed?:
-What works (evidence):
-Changed interface / files:
-Uncommitted work (if any, exact paths):
-Checks passed (command + result/log):
-Checks failing or not run:
-Artifact / PR (if available):
-Blocker / decision needed:
-Next concrete command or action:
-```
+| Item | Evidence |
+|---|---|
+| Task and branch | A01/A04 groundwork and Windows development setup on `codex/saecula-alpha`, in the primary `Saecula Progetto` checkout. Git commits are local. |
+| Baseline CI | [Run 47641773997](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47641773997) passed native/WASM parity and the frontend build. Rust lint, test shards, performance gates and desktop typecheck were skipped on that run. Publication jobs were skipped. The two WASM packages supplied the renderer build. |
+| Windows toolchain | Git 2.56.1, Rust/Cargo 1.100.1 with MSVC x64, Visual Studio 2022 Build Tools 17.14.45 and Windows SDK 10.0.26100.0, Node 24.22.3 and pnpm 11.25.0 on user PATH. |
+| Desktop fixes | `3e109efa` makes the build portable across shells. `184199b0` corrects Windows file flushing during staged save migration and makes its tests runnable on an ordinary Windows account. |
+| Build and startup | `cargo build --release --locked --bin simulation-rs --bin headless` succeeded. Headless seed 42 completed five ticks with 120 living inhabitants. `pnpm --dir apps/desktop run build` succeeded. Electron 45.2.3 opened the existing map (1384×697 canvas) with the native server returning HTTP 200 on `/health`, using an isolated data directory. |
+| Automated checks | Electron main suite had 221 passes and one macOS-only skip. `cargo test --release --locked -p world-history --lib` passed all 30 checks. Rust format check passed with `--config newline_style=Auto` for the Windows checkout. |
+| Archive smoke | The Windows process smoke passed with engine `6d3ad889d5fa45c1116cae23fe063bb7c91aa7d71c9714e3d7ded199240bdbd4:parallel`. It checked a frame, census pagination, mutation without credentials, duplicate writer refusal, pause, speed, suspension at tick 21, resumed identity and permanent conclusion at tick 28 with readable history. The first run exposed a Windows lock error mapping and the retry included the fix. |
+| Local outputs | `target/release/simulation-rs.exe`, `target/release/headless.exe` and `apps/desktop/dist`. Smoke uses disposable worlds. Keep generated files out of commits. |
+| Outstanding evidence | Full workspace Clippy and tests, native renderer integration, interruption and incompatible-build UI drills, long-duration measures, packaging and independent QA. |
 
 If stopped by quota or context, resume by reading AGENTS, this entry, git status/log/diff and PR checks. A local-only commit is recoverable only from that local repository; do not claim remote persistence until push is confirmed. Never reset or clean a dirty worktree blindly. If an interruption prevents recording a handoff, inspect actual state before continuing.

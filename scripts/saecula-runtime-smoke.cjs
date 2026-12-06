@@ -1,0 +1,99 @@
+const assert = require('node:assert/strict');
+const { spawn, spawnSync } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
+const { mkdtempSync, mkdirSync } = require('node:fs');
+const path = require('node:path');
+const { tmpdir } = require('node:os');
+const { setTimeout: delay } = require('node:timers/promises');
+
+const workspace = path.resolve(__dirname, '..');
+const testRoot = mkdtempSync(path.join(tmpdir(), 'saecula-runtime-'));
+const world = path.join(testRoot, 'Disposable world');
+const executable = process.platform === 'win32' ? '.exe' : '';
+const server = path.join(workspace, 'target', 'release', 'simulation-rs' + executable);
+const headless = path.join(workspace, 'target', 'release', 'headless' + executable);
+const token = randomBytes(32).toString('hex');
+const env = { ...process.env, SAECULA_ARCHIVE_TOKEN: token, SAECULA_ARCHIVE_PORT: '0' };
+const children = [];
+
+function cli(binary, args) {
+  return spawnSync(binary, args, { env, encoding: 'utf8', windowsHide: true, timeout: 30000 });
+}
+
+async function start(...args) {
+  const child = spawn(server, ['--archive', ...args], { env, windowsHide: true });
+  children.push(child);
+  let output = '';
+  child.stdout.on('data', chunk => { output += chunk; });
+  child.stderr.on('data', chunk => { output += chunk; });
+  for (let attempt = 0; attempt < 120; attempt += 1) {
+    const url = output.match(/Saecula archive listening on (http:\/\/127\.0\.0\.1:\d+)/)?.[1];
+    if (url) return { child, url: `${url}/saecula/v1` };
+    if (child.exitCode !== null) break;
+    await delay(250);
+  }
+  throw new Error(`archive startup failed: ${output}`);
+}
+
+async function request(runtime, route, { method = 'GET', body, status = 200, auth = true } = {}) {
+  const headers = auth ? { Authorization: `Bearer ${token}` } : {};
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+  const response = await fetch(`${runtime.url}/${route}`, {
+    method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
+  });
+  assert.equal(response.status, status, `${method} ${route}: ${await response.clone().text()}`.slice(0, 250));
+  return response;
+}
+
+async function main() {
+  const runtime = await start('create', world, '42');
+  const initial = await (await request(runtime, 'status')).json();
+  assert.equal(initial.state, 'ACTIVE');
+  assert.equal(initial.initial.seed, 42);
+  assert.equal(initial.engine_matches, true);
+  assert.equal(initial.origin, 'initial_census');
+  const people = await (await request(runtime, 'individuals?limit=2')).json();
+  assert.equal(people.length, 2);
+  await request(runtime, 'individuals?limit=101', { status: 400 });
+  const next = await (await request(runtime, `individuals?limit=2&after=${encodeURIComponent(people[1].individual.id)}`)).json();
+  assert.ok(next.length > 0);
+  assert.notEqual(next[0].individual.id, people[0].individual.id);
+  const frame = await request(runtime, 'snapshot');
+  assert.equal(frame.headers.get('content-type'), 'application/msgpack');
+  assert.ok((await frame.arrayBuffer()).byteLength > 1000);
+  await request(runtime, 'suspend', { method: 'POST', auth: false, status: 401 });
+  const duplicate = cli(server, ['--archive', 'resume', world]);
+  assert.equal(duplicate.status, 1);
+  assert.match(duplicate.stderr, /writer|lock/i);
+  const existing = path.join(testRoot, 'existing');
+  mkdirSync(existing);
+  assert.equal(cli(server, ['--archive', 'create', existing, '5']).status, 1);
+  await request(runtime, 'runtime', { method: 'POST', body: { control: 'pause' } });
+  const paused = await (await request(runtime, 'status')).json();
+  await delay(450);
+  assert.equal((await (await request(runtime, 'status')).json()).durable_tick, paused.durable_tick);
+  await request(runtime, 'runtime', { method: 'POST', body: { control: 'speed', mult: 4 } });
+  await request(runtime, 'runtime', { method: 'POST', body: { control: 'resume' } });
+  await delay(600);
+  const checkpoint = await (await request(runtime, 'suspend', { method: 'POST' })).json();
+  assert.ok(checkpoint.tick > paused.durable_tick);
+  assert.equal((await (await request(runtime, 'status')).json()).state, 'SUSPENDED');
+  await request(runtime, 'snapshot', { status: 409 });
+
+  const resumed = await start('resume', world);
+  await delay(500);
+  const continued = await (await request(resumed, 'status')).json();
+  assert.equal(continued.world_id, initial.world_id);
+  assert.ok(continued.durable_tick > checkpoint.tick);
+  const secondCheckpoint = await (await request(resumed, 'suspend', { method: 'POST' })).json();
+  assert.ok(secondCheckpoint.tick >= continued.durable_tick);
+  const conclusion = cli(headless, ['history', 'conclude', world, '--reason', 'disposable smoke test']);
+  assert.equal(conclusion.status, 0, conclusion.stderr);
+  assert.equal((await (await request(runtime, 'status')).json()).state, 'CONCLUDED');
+  assert.equal((await (await request(runtime, 'individuals?limit=1')).json()).length, 1);
+  assert.equal(cli(server, ['--archive', 'resume', world]).status, 1);
+  console.log(JSON.stringify({ suite: 'archive-runtime', engine: initial.engine_id, pausedAt: paused.durable_tick, suspendedAt: checkpoint.tick, concludedAt: secondCheckpoint.tick, result: 'pass' }));
+}
+
+main().catch(error => { console.error(error); process.exitCode = 1; })
+  .finally(() => { for (const child of children) child.kill(); });

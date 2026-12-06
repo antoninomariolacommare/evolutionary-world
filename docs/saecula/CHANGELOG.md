@@ -2,6 +2,11 @@
 
 No accepted Alpha or 1.0 release yet. This records merged product changes and keeps upstream version numbers distinct from Saecula releases. Add dated entries with PR/commit when merged; do not list planned features as shipped.
 
+## Local Alpha development branch · 2026-12-06
+
+- The existing Electron app builds from PowerShell and flushes staged world files correctly on Windows.
+- The opt-in Saecula native runtime can create, observe, pause, suspend and resume an archived world. It can read the census after permanent conclusion.
+
 ## Unreleased — foundation
 - PR #1: deterministic checkpoint v8, full RNG/runtime continuity and inherited fork CI publishing safeguards.
 - PR #2: permanent native historical archive and genealogy, durable writer/checkpoints and headless queries.

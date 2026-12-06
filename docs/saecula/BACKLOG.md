@@ -4,10 +4,10 @@ Use stable IDs in commits/handoffs. P0 = acceptance-critical; P1 = high priority
 
 | ID | Priority | Owner | Deliverable / acceptance | State |
 |---|---|---|---|---|
-| A01 | P0 | Core + Desktop | Native runtime integrates world-history Session, single authority, contract for frames, lifecycle, history and errors; local process can run independently of observer; no conflicting save writers | Open |
+| A01 | P0 | Core + Desktop | Native runtime integrates world-history Session, single authority, contract for frames, lifecycle, history and errors; local process can run independently of observer; no conflicting save writers | In progress. Local archive API and Windows process smoke pass. Electron integration pending. |
 | A02 | P0 | Desktop | World catalog, create, live map/speed/pause, suspend/resume, conclude and read old/concluded archives; explicit world identity and compatibility | Open |
 | A03 | P0 | Desktop + Core | Paginated individual, genealogy, relationship, community and historical queries wired to UI; deceased persons remain accessible; partial/absent history labeled | Open |
-| A04 | P0 | Core + Desktop | Deterministic runtime and recovery, writer exclusion, no unrecorded commands or hardware-driven trimming, safe incompatible-engine closure/update refusal, protected local API | Open |
+| A04 | P0 | Core + Desktop | Deterministic runtime and recovery, writer exclusion, no unrecorded commands or hardware-driven trimming, safe incompatible-engine closure/update refusal, protected local API | In progress. Local bearer authentication, exclusive writer and autonomous ticks implemented for archive mode. |
 | A05 | P0 | Desktop | Saecula identity, local paths and upstream-service independence; Windows binary/installer build artifact through a fork-specific CI path, no public publishing | Open |
 | A06 | P0 | QA | Independent code review, actual process/UI lifecycle smoke tests and failure recovery, Windows artifact test or clear MSI handoff if unavailable | Open |
 | C01 | P1 | Core | Autobiographical memory: reduce generic memory dominance, fix unattributed duplicate crowding without merging different people, preserve meaningful recall and bounded storage | Open |

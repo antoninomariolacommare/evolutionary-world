@@ -22,6 +22,15 @@ Record build SHA, engine identity, environment, commands, actual results and art
 
 Use disposable test directories; never test destructive failures against the owner's worlds. For disk/interruption fault injection label simulated versus real failures. For native/WASM parity use existing scripts. If an intentional behavioral change shifts a trajectory, compare determinism within the new build and report old/new behavior instead of requiring old hashes. Verify no unrecorded state mutations from pressure controls or unsupported commands.
 
+## Native archive development smoke
+
+From the repository root, build both native executables together in Release and run the local process smoke. The script starts its own processes on loopback and uses a new directory under the OS temporary folder. It checks access control, writer exclusion, frame and census reads, pause, suspension, exact-engine resume and conclusion. This is native API evidence. The Alpha UI and packaged Windows acceptance cases require their own runs.
+
+```powershell
+cargo build --release --locked --bin simulation-rs --bin headless
+node scripts/saecula-runtime-smoke.cjs
+```
+
 ## Build and release evidence
 - Rust: fmt check, clippy workspace all targets, release workspace tests, build. Frontend and Electron: existing lint, typecheck, unit/build commands and actual smoke. Run applicable performance gates and archive/lifecycle regressions.
 - Provide Windows artifact from CI or local build, exact SHA, checksums if available, launch instructions and data location. Artifact access depends on repository permissions; never call a public-repo artifact private. Keep upstream deploy/release jobs disabled; add separate authorized artifact-only workflow if needed.

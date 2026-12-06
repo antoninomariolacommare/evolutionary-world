@@ -15,7 +15,17 @@ const labels = {
   more: it ? 'Carica altri' : 'Load more',
 }
 
-function Timeline({ id, conflicts }: { id: string; conflicts: boolean }) {
+function Timeline({
+  id,
+  conflicts,
+  onCommunity,
+  onPerson,
+}: {
+  id: string
+  conflicts: boolean
+  onCommunity: (id: string) => void
+  onPerson: (id: string) => void
+}) {
   const api = window.saeculaObserver!
   const [items, setItems] = useState<ArchiveEvent[]>([])
   const [after, setAfter] = useState<EventCursor>()
@@ -52,10 +62,26 @@ function Timeline({ id, conflicts }: { id: string; conflicts: boolean }) {
           <li key={`${sequence}:${ordinal}`}>
             <strong>{observation.kind.replace(/([a-z])([A-Z])/g, '$1 $2')}</strong>
             <span>Tick {observation.tick}</span>
-            {observation.communities?.map((party) => (
-              <span key={`${party.role}:${party.id}`} title={party.id}>
+                {typeof observation.data?.name === 'string' && <span>{observation.data.name}</span>}
+            {observation.communities?.map((party) =>
+              party.id === id ? (
+                <span key={`${party.role}:${party.id}`} title={party.id}>
+                  {party.role} · {party.id.slice(0, 12)}
+                </span>
+              ) : (
+                <button
+                  key={`${party.role}:${party.id}`}
+                  title={party.id}
+                  onClick={() => onCommunity(party.id)}
+                >
+                  {party.role} · {party.id.slice(0, 12)}
+                </button>
+              ),
+            )}
+            {observation.individuals?.map((party) => (
+              <button key={`${party.role}:${party.id}`} title={party.id} onClick={() => onPerson(party.id)}>
                 {party.role} · {party.id.slice(0, 12)}
-              </span>
+              </button>
             ))}
           </li>
         ))}
@@ -74,7 +100,7 @@ function Timeline({ id, conflicts }: { id: string; conflicts: boolean }) {
   )
 }
 
-export function CommunityView() {
+export function CommunityView({ onPerson }: { onPerson: (id: string) => void }) {
   const api = window.saeculaObserver!
   const [communities, setCommunities] = useState<Community[]>([])
   const [after, setAfter] = useState('')
@@ -116,7 +142,13 @@ export function CommunityView() {
             {labels.conflicts}
           </button>
         </nav>
-        <Timeline key={`${selected}:${conflicts}`} id={selected} conflicts={conflicts} />
+        <Timeline
+          key={`${selected}:${conflicts}`}
+          id={selected}
+          conflicts={conflicts}
+          onCommunity={setSelected}
+          onPerson={onPerson}
+        />
       </div>
     )
 

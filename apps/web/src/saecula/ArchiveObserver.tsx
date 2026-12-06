@@ -271,7 +271,13 @@ export default function ArchiveObserver({
                 </button>
               </nav>
               {historyTab === 'communities' ? (
-                <CommunityView key={status.world_id} />
+                <CommunityView
+                  key={status.world_id}
+                  onPerson={(id) => {
+                    selectOrg(id)
+                    setHistoryTab('people')
+                  }}
+                />
               ) : selected ? (
                 <ArchivePersonView key={selected} id={selected} select={selectOrg} />
               ) : (

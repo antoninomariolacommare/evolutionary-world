@@ -47,7 +47,7 @@ Invoke-RestMethod "http://127.0.0.1:$env:SAECULA_ARCHIVE_PORT/saecula/v1/stop" `
   -Method Post -Headers @{ Authorization = "Bearer $env:SAECULA_ARCHIVE_TOKEN" }
 ```
 
-After the native Release build, `pnpm --dir apps/desktop run pack:saecula:win` creates the local x64 ZIP under `apps/desktop/out/saecula`. It uses the Saecula observer entry point, bundles both native executables and disables publication. The ZIP contains the [Windows preview guide](saecula/WINDOWS-PREVIEW.md).
+After the native Release build, `pnpm --dir apps/desktop run pack:saecula:win` creates the local x64 ZIP under `apps/desktop/out/saecula-alpha`. It uses the Saecula catalog entry point, bundles both native executables and disables publication. The ZIP contains the [Windows launch guide](saecula/WINDOWS-PREVIEW.md).
 
 ## The checks CI runs
 

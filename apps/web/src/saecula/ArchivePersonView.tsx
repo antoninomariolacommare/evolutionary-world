@@ -50,7 +50,15 @@ const eventNames: Record<string, string> = it
       MembershipChanged: 'Membership changed',
     }
 
-function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
+function PersonEvents({
+  id,
+  domain,
+  select,
+}: {
+  id: string
+  domain: EventDomain
+  select: (id: string) => void
+}) {
   const api = window.saeculaObserver!
   const [events, setEvents] = useState<ArchiveEvent[]>([])
   const [available, setAvailable] = useState<boolean>()
@@ -98,6 +106,13 @@ function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
               Tick {observation.tick}
               {observation.reason && ` · ${observation.reason}`}
             </span>
+            {observation.individuals
+              ?.filter((party) => party.id !== id)
+              .map((party) => (
+                <button key={`${party.role}:${party.id}`} title={party.id} onClick={() => select(party.id)}>
+                  {party.role} · {party.id.slice(0, 12)}
+                </button>
+              ))}
           </li>
         ))}
       </ul>
@@ -270,8 +285,8 @@ export function ArchivePersonView({ id, select }: { id: string; select: (id: str
               </button>
             )}
           </section>
-          <PersonEvents id={id} domain="vital" />
-          <PersonEvents id={id} domain="social" />
+          <PersonEvents id={id} domain="vital" select={select} />
+          <PersonEvents id={id} domain="social" select={select} />
         </>
       )}
     </div>

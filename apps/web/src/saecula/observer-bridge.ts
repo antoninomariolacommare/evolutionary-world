@@ -57,6 +57,8 @@ export interface ArchiveEvent {
     kind: string
     reason?: string | null
     communities?: { role: string; id: string }[]
+    individuals?: { role: string; id: string }[]
+    data?: { name?: string | null }
   }
 }
 

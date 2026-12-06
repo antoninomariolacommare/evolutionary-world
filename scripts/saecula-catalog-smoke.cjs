@@ -7,6 +7,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const distribution = path.resolve(process.argv[2] ?? 'apps/desktop/out/saecula-alpha/win-unpacked');
+const reopenedDistribution = process.argv[3] ? path.resolve(process.argv[3]) : distribution;
 const profile = mkdtempSync(path.join(tmpdir(), 'saecula-catalog-smoke-'));
 const catalog = path.join(profile, 'world-catalog');
 const engine = path.join(distribution, 'resources/bin/simulation-rs.exe');
@@ -24,9 +25,10 @@ async function until(read, description) {
   throw new Error(`Timed out: ${description}`);
 }
 
-async function launch() {
-  desktop = spawn(path.join(distribution, 'Saecula.exe'), [
+async function launch(location = distribution) {
+  desktop = spawn(path.join(location, 'Saecula.exe'), [
     `--user-data-dir=${profile}`, '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
+    '--proxy-server=http://127.0.0.1:9',
   ], { env, windowsHide: false });
   let log = '';
   desktop.stderr.on('data', (chunk) => { log += chunk; });
@@ -52,7 +54,7 @@ async function launch() {
         else resolve(reply.result.result.value);
       }
       socket.addEventListener('message', receive);
-      socket.send(JSON.stringify({ id: sequence, method: 'Runtime.evaluate', params: { expression, returnByValue: true } }));
+      socket.send(JSON.stringify({ id: sequence, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
     });
   }
   return {
@@ -100,6 +102,8 @@ function nativeStatus(name) {
 
 async function main() {
   let ui = await launch();
+  await ui.wait(catalogVisible);
+  assert.equal(await ui.evaluate(`window.saeculaObserver.openWorld('invalid-id', false).then(() => false, () => true)`), true);
   await create(ui, 'Aurora', '42');
   await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
   await ui.evaluate(`document.querySelector('.saecula-observer-archive li button').click()`);
@@ -111,6 +115,7 @@ async function main() {
   await click(ui, '.saecula-observer-controls button', '/Torna ai mondi|Back to worlds/');
   await create(ui, 'Vespro', '18446744073709551615');
   assert.notEqual(nativeStatus('Aurora').world_id, nativeStatus('Vespro').world_id);
+  assert.equal(nativeStatus('Vespro').seed, '18446744073709551615');
   await click(ui, '.saecula-observer-controls button', '/Sospendi mondo|Suspend world/');
   await until(() => nativeStatus('Vespro').state === 'SUSPENDED', 'suspend from the observer');
   await click(ui, '.saecula-observer-controls button', '/Torna ai mondi|Back to worlds/');
@@ -118,7 +123,7 @@ async function main() {
   const last = nativeStatus('Aurora').durable_tick;
   await ui.close();
   await until(() => nativeStatus('Aurora').durable_tick > last, 'continue after the window closes');
-  ui = await launch();
+  ui = await launch(reopenedDistribution);
   await ui.wait(catalogVisible);
   const row = (name) => `[...document.querySelectorAll('.saecula-worlds > li')].find(row => row.querySelector('h3').textContent === '${name}')`;
   await ui.wait(`!!(${row('Vespro')})`);
@@ -133,8 +138,11 @@ async function main() {
   await ui.evaluate(`${row('Vespro')}.querySelector('button').click()`);
   await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
   assert.equal(await ui.evaluate(`!!document.querySelector('.saecula-observer-map canvas')`), false);
+  await ui.evaluate(`document.querySelector('.saecula-observer-archive li button').click()`);
+  await ui.wait(`!!document.querySelector('.saecula-person section li strong')`);
+  assert.equal(await ui.evaluate(`!!document.querySelector('.saecula-live-person')`), false);
   await ui.close();
-  console.log(JSON.stringify({ result: 'pass', profile, continuedAt: last }));
+  console.log(JSON.stringify({ result: 'pass', relocated: distribution !== reopenedDistribution, continuedAt: last }));
 }
 
 const timeout = setTimeout(() => { desktop?.kill(); process.exit(1); }, 180000);

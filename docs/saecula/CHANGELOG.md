@@ -8,6 +8,7 @@ No accepted Alpha or 1.0 release yet. This records merged product changes and ke
 - The opt-in Saecula native runtime can create, observe, pause, suspend and resume an archived world. It can read the census after permanent conclusion.
 - The Saecula development observer displays the native map and historical census in Electron. The native process can keep advancing after the window closes, and the observer can attach to a concluded archive in read-only mode.
 - Individual archive records show the first observation, recorded parent and child links, vital events and available social events. They remain accessible in concluded worlds.
+- The local Windows x64 development ZIP includes the native runtime, Electron observer, preview guide and upstream notices.
 
 ## Unreleased — foundation
 - PR #1: deterministic checkpoint v8, full RNG/runtime continuity and inherited fork CI publishing safeguards.

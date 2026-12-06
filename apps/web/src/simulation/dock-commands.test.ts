@@ -37,6 +37,6 @@ describe('the dock commands the simulation audits', () => {
       .map((entry) => `  ${JSON.stringify(entry)}`)
       .join(',\n')}\n]\n`
     if (process.env.UPDATE_DOCK_COMMANDS) writeFileSync(FIXTURE, text)
-    expect(readFileSync(FIXTURE, 'utf8')).toBe(text)
+    expect(readFileSync(FIXTURE, 'utf8').replaceAll('\r\n', '\n')).toBe(text)
   })
 })

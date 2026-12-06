@@ -38,6 +38,7 @@ async function openObserver(): Promise<void> {
   win.webContents.session.setPermissionCheckHandler(() => false);
   win.webContents.session.setPermissionRequestHandler((_contents, _permission, callback) => callback(false));
   win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  win.on("page-title-updated", (event) => event.preventDefault());
   win.webContents.on("will-frame-navigate", (event) => {
     if (!isRendererNavigation(event.url, renderer)) event.preventDefault();
   });
@@ -118,7 +119,7 @@ async function openObserver(): Promise<void> {
 }
 
 app.setName("Saecula");
-const data = path.join(app.getPath("appData"), "Saecula");
+const data = app.commandLine.getSwitchValue("user-data-dir") || path.join(app.getPath("appData"), "Saecula");
 mkdirSync(data, { recursive: true });
 app.setPath("userData", data);
 if (process.platform === "win32") app.setAppUserModelId("org.saecula.observer");

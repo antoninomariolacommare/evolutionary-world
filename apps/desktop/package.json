@@ -19,6 +19,7 @@
     "dev": "pnpm run build:main && electron .",
     "dev:archive": "pnpm run build:main && electron dist/main/saecula-observer.js",
     "pack": "pnpm run build && electron-builder --publish never",
+    "pack:saecula:win": "pnpm exec electron --version && pnpm run build && electron-builder --config electron-builder.saecula.yml --publish never --win --x64",
     "release": "pnpm run build && electron-builder --publish always",
     "clean": "rm -rf dist out"
   },

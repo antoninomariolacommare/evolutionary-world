@@ -24,20 +24,24 @@ const copy = {
   more: it ? 'Carica altri' : 'Load more',
 }
 
-const vitalNames: Record<string, string> = it
+const eventNames: Record<string, string> = it
   ? {
-      individual_observed: 'Prima osservazione',
-      individual_born: 'Nascita',
-      pregnancy_ended: 'Fine della gravidanza',
-      individual_died: 'Morte',
-      individual_revived: 'Ritorno in vita',
+      IndividualObserved: 'Prima osservazione',
+      IndividualBorn: 'Nascita',
+      PregnancyEnded: 'Fine della gravidanza',
+      IndividualDied: 'Morte',
+      IndividualRevived: 'Ritorno in vita',
+      MembershipObserved: 'Appartenenza osservata',
+      MembershipChanged: 'Cambio di appartenenza',
     }
   : {
-      individual_observed: 'First observation',
-      individual_born: 'Birth',
-      pregnancy_ended: 'Pregnancy ended',
-      individual_died: 'Death',
-      individual_revived: 'Revival',
+      IndividualObserved: 'First observation',
+      IndividualBorn: 'Birth',
+      PregnancyEnded: 'Pregnancy ended',
+      IndividualDied: 'Death',
+      IndividualRevived: 'Revival',
+      MembershipObserved: 'Membership observed',
+      MembershipChanged: 'Membership changed',
     }
 
 function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
@@ -80,7 +84,10 @@ function PersonEvents({ id, domain }: { id: string; domain: EventDomain }) {
       <ul>
         {events.map(({ sequence, ordinal, observation }) => (
           <li key={`${sequence}:${ordinal}`}>
-            <strong>{vitalNames[observation.kind] ?? observation.kind.replaceAll('_', ' ')}</strong>
+            <strong>
+              {eventNames[observation.kind] ??
+                observation.kind.replace(/([a-z])([A-Z])/g, '$1 $2').replaceAll('_', ' ')}
+            </strong>
             <span>
               Tick {observation.tick}
               {observation.reason && ` · ${observation.reason}`}

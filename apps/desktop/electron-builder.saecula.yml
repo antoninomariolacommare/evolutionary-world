@@ -1,0 +1,41 @@
+appId: org.saecula.observer
+productName: Saecula
+artifactName: Saecula-Development-Preview-${arch}.${ext}
+
+directories:
+  output: out/saecula
+
+extraMetadata:
+  main: dist/main/saecula-observer.js
+  description: Saecula development preview for local civilization observation
+  homepage: https://github.com/antoninomariolacommare/evolutionary-world
+
+electronDist: node_modules/electron/dist
+npmRebuild: false
+publish: null
+
+files:
+  - dist/renderer/**/*
+  - dist/main/saecula-observer.js
+  - dist/main/navigation-guard.js
+  - dist/main/renderer-csp.js
+  - dist/preload/saecula-observer.js
+
+extraFiles:
+  - from: ../../LICENSE
+    to: LICENSE-Saecula.txt
+  - from: ../../docs/saecula/WINDOWS-PREVIEW.md
+    to: WINDOWS-PREVIEW.md
+
+extraResources:
+  - from: ../../target/release/simulation-rs.exe
+    to: bin/simulation-rs.exe
+  - from: ../../target/release/headless.exe
+    to: bin/headless.exe
+
+win:
+  signAndEditExecutable: false
+  target:
+    - target: zip
+      arch:
+        - x64

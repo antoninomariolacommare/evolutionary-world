@@ -15,7 +15,7 @@
     "test:main": "pnpm run build:main && node --test dist/main/*.test.js",
     "build:renderer": "cd ../web && cross-env VITE_DESKTOP=1 pnpm run build",
     "build": "pnpm run build:main && pnpm run build:renderer && pnpm run copy:renderer",
-    "copy:renderer": "rm -rf dist/renderer && cp -R ../web/dist dist/renderer",
+    "copy:renderer": "node -e \"const fs = require('node:fs'); fs.rmSync('dist/renderer', { recursive: true, force: true }); fs.cpSync('../web/dist', 'dist/renderer', { recursive: true });\"",
     "dev": "pnpm run build:main && electron .",
     "pack": "pnpm run build && electron-builder --publish never",
     "release": "pnpm run build && electron-builder --publish always",

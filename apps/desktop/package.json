@@ -17,6 +17,7 @@
     "build": "pnpm run build:main && pnpm run build:renderer && pnpm run copy:renderer",
     "copy:renderer": "node -e \"const fs = require('node:fs'); fs.rmSync('dist/renderer', { recursive: true, force: true }); fs.cpSync('../web/dist', 'dist/renderer', { recursive: true });\"",
     "dev": "pnpm run build:main && electron .",
+    "dev:archive": "pnpm run build:main && electron dist/main/saecula-observer.js",
     "pack": "pnpm run build && electron-builder --publish never",
     "release": "pnpm run build && electron-builder --publish always",
     "clean": "rm -rf dist out"

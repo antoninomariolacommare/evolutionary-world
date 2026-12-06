@@ -19,7 +19,11 @@ use std::{
     sync::{atomic::AtomicU64, Arc},
     time::Instant,
 };
-use tokio::{net::TcpListener, sync::Mutex, task};
+use tokio::{
+    net::TcpListener,
+    sync::{Mutex, Notify},
+    task,
+};
 use world_history::{Reader, Result, Session};
 
 const CHECKPOINT_INTERVAL: u64 = 600;
@@ -30,21 +34,28 @@ struct ArchiveRuntime {
     session: Mutex<Option<Session>>,
     control: RuntimeControl,
     frame_clock: AtomicU64,
+    shutdown: Notify,
 }
 
 pub(super) async fn run(args: &[OsString]) -> Result<()> {
-    let (directory, seed) = match args {
+    enum Mode {
+        Create(u64),
+        Resume,
+        Observe,
+    }
+    let (directory, mode) = match args {
         [command, directory, seed] if command == "create" => {
             let seed = seed.to_str().and_then(|value| value.parse::<u64>().ok());
             (
                 directory,
-                Some(seed.ok_or_else(|| io::Error::other("invalid u64 seed"))?),
+                Mode::Create(seed.ok_or_else(|| io::Error::other("invalid u64 seed"))?),
             )
         }
-        [command, directory] if command == "resume" => (directory, None),
+        [command, directory] if command == "resume" => (directory, Mode::Resume),
+        [command, directory] if command == "observe" => (directory, Mode::Observe),
         _ => {
             return Err(io::Error::other(
-                "usage: simulation-rs --archive create <new-directory> <seed> | resume <directory>",
+                "usage: simulation-rs --archive create <new-directory> <seed> | resume <directory> | observe <directory>",
             )
             .into())
         }
@@ -61,24 +72,36 @@ pub(super) async fn run(args: &[OsString]) -> Result<()> {
     };
     let listener = TcpListener::bind((Ipv4Addr::LOCALHOST, port)).await?;
     let directory = PathBuf::from(directory);
-    let session = match seed {
-        Some(seed) => {
+    let session = match mode {
+        Mode::Create(seed) => {
             // Reserve a fresh directory atomically. Legacy saves are never opened for writing here.
             std::fs::create_dir(&directory)?;
-            Session::create(&directory, sim_core::sim::simulation::Simulation::new(seed))?
+            Some(Session::create(
+                &directory,
+                sim_core::sim::simulation::Simulation::new(seed),
+            )?)
         }
-        None => Session::resume(&directory)?,
+        Mode::Resume => Some(Session::resume(&directory)?),
+        Mode::Observe => {
+            world_history::status(&directory)?;
+            None
+        }
     };
     let runtime = Arc::new(ArchiveRuntime {
         directory,
-        session: Mutex::new(Some(session)),
+        session: Mutex::new(session),
         control: RuntimeControl::new(BASE_TICK_MS),
         frame_clock: AtomicU64::new(0),
+        shutdown: Notify::new(),
     });
     let app = router(runtime.clone(), bearer);
     println!("Saecula archive listening on http://{}", listener.local_addr()?);
+    let shutdown_runtime = runtime.clone();
+    let server = axum::serve(listener, app).with_graceful_shutdown(async move {
+        shutdown_runtime.shutdown.notified().await;
+    });
     tokio::select! {
-        result = axum::serve(listener, app).into_future() => result?,
+        result = server.into_future() => result?,
         result = runtime.advance() => result?,
         _ = crate::runtime::shutdown_signal() => {}
     }
@@ -93,6 +116,7 @@ fn router(runtime: Arc<ArchiveRuntime>, bearer: HeaderValue) -> Router {
         .route("/saecula/v1/individuals", get(individuals))
         .route("/saecula/v1/runtime", get(control_status).post(control))
         .route("/saecula/v1/suspend", post(suspend))
+        .route("/saecula/v1/stop", post(stop))
         .layer(middleware::from_fn_with_state(bearer, authorize))
         .with_state(runtime)
 }
@@ -196,6 +220,16 @@ async fn suspend(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
     }
 }
 
+async fn stop(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
+    match runtime.suspend().await {
+        Ok(_) => {
+            runtime.shutdown.notify_one();
+            StatusCode::NO_CONTENT.into_response()
+        }
+        Err(error) => archive_error(error.as_ref()),
+    }
+}
+
 async fn snapshot(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
     let mut guard = runtime.session.lock().await;
     let Some(session) = guard.as_mut() else {
@@ -212,7 +246,19 @@ async fn snapshot(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
 }
 
 async fn status(State(runtime): State<Arc<ArchiveRuntime>>) -> Response {
-    read_archive(runtime, world_history::status).await
+    #[derive(Serialize)]
+    struct ObserverStatus {
+        #[serde(flatten)]
+        archive: world_history::WorldStatus,
+        seed: Option<String>,
+    }
+
+    read_archive(runtime, |directory| {
+        let archive = world_history::status(directory)?;
+        let seed = archive.initial.seed.map(|seed| seed.to_string());
+        Ok(ObserverStatus { archive, seed })
+    })
+    .await
 }
 
 #[derive(Deserialize)]

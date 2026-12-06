@@ -18,6 +18,35 @@ make help           # every target
 `apps/web/src/wasm/sim-core`; the client runs a private world on it without a
 server. Server options are in `apps/server/.env.example`.
 
+## Saecula observer on Windows
+
+Use the stable x64 MSVC Rust toolchain, Visual Studio Build Tools with MSVC and Windows SDK, Node 24 and pnpm 11. Install both Node projects from their lockfiles. Build the browser WASM packages following `make wasm`, or use the packages from a successful CI run for the same engine source. Place the single-threaded package at `apps/web/src/wasm/sim-core` and the threaded package at `apps/web/src/wasm/sim-core-threads`.
+
+```powershell
+pnpm --dir apps/web install --frozen-lockfile
+pnpm --dir apps/desktop install --frozen-lockfile
+cargo build --release --locked --bin simulation-rs --bin headless
+pnpm --dir apps/desktop run build
+```
+
+The following starts a disposable archive and opens the Saecula development observer. The window can close while the native process continues. The observer stores its own configuration under `%APPDATA%\Saecula`. The archive stays in the directory chosen at launch.
+
+```powershell
+$env:SAECULA_ARCHIVE_TOKEN = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+$env:SAECULA_ARCHIVE_PORT = '18700'
+$world = Join-Path $env:TEMP ('saecula-' + [guid]::NewGuid())
+Start-Process -FilePath '.\target\release\simulation-rs.exe' `
+  -ArgumentList '--archive', 'create', ('"{0}"' -f $world), '42' -WindowStyle Hidden
+pnpm --dir apps/desktop run dev:archive
+```
+
+To stop the process gracefully, issue this request from the same PowerShell session. Use `resume` in place of `create` and omit the seed to reopen the same compatible archive. Use `observe` in place of `create` and omit the seed to view a concluded archive.
+
+```powershell
+Invoke-RestMethod "http://127.0.0.1:$env:SAECULA_ARCHIVE_PORT/saecula/v1/stop" `
+  -Method Post -Headers @{ Authorization = "Bearer $env:SAECULA_ARCHIVE_TOKEN" }
+```
+
 ## The checks CI runs
 
 Run these before opening a PR. CI groups the suites in three areas (sim,

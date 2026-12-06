@@ -1,0 +1,112 @@
+.saecula-observer {
+  background: #151815;
+  color: #e7e4d7;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  font-family: system-ui, sans-serif;
+}
+
+.saecula-observer-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding: 14px 24px;
+  border-bottom: 1px solid #485347;
+}
+
+.saecula-observer h1,
+.saecula-observer h2,
+.saecula-observer p {
+  margin: 0;
+}
+.saecula-observer h1 {
+  font-size: 24px;
+}
+.saecula-observer h2 {
+  font-size: 16px;
+}
+.saecula-observer p,
+.saecula-observer li span,
+.saecula-observer dt {
+  color: #b7bfad;
+}
+.saecula-observer-controls,
+.saecula-observer-archive nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.saecula-observer-header button,
+.saecula-observer-header select,
+.saecula-observer-archive button {
+  color: inherit;
+  background: #272e26;
+  border: 1px solid #53624f;
+  border-radius: 4px;
+  padding: 5px 10px;
+  font: inherit;
+}
+
+.saecula-observer button:disabled,
+.saecula-observer select:disabled {
+  opacity: 0.5;
+}
+.saecula-observer-archive button[aria-pressed='true'] {
+  background: #3b5034;
+}
+.saecula-observer-layout {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 310px;
+}
+.saecula-observer-map {
+  min-height: 0;
+  display: flex;
+  background: #0c171c;
+}
+.saecula-observer-map > p {
+  align-self: center;
+  margin-inline: auto;
+}
+.saecula-observer-archive {
+  overflow-y: auto;
+  padding: 18px;
+  border-left: 1px solid #485347;
+  font-size: 13px;
+}
+.saecula-observer-archive dl {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  margin: 0 0 20px;
+  gap: 5px 12px;
+}
+.saecula-observer-archive dd {
+  margin: 0;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.saecula-observer-archive p {
+  margin: 5px 0;
+}
+.saecula-observer-archive ul {
+  padding: 0;
+  margin: 10px 0;
+  list-style: none;
+}
+.saecula-observer-archive li {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 7px;
+}
+.saecula-observer-archive li button {
+  text-align: start;
+}
+.saecula-observer .saecula-observer-error {
+  padding: 6px 24px;
+  color: #f0bf94;
+}

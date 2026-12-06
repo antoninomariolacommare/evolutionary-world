@@ -6,6 +6,7 @@ No accepted Alpha or 1.0 release yet. This records merged product changes and ke
 
 - The existing Electron app builds from PowerShell and flushes staged world files correctly on Windows.
 - The opt-in Saecula native runtime can create, observe, pause, suspend and resume an archived world. It can read the census after permanent conclusion.
+- The Saecula development observer displays the native map and historical census in Electron. The native process can keep advancing after the window closes, and the observer can attach to a concluded archive in read-only mode.
 
 ## Unreleased — foundation
 - PR #1: deterministic checkpoint v8, full RNG/runtime continuity and inherited fork CI publishing safeguards.

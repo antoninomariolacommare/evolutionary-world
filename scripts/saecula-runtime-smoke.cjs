@@ -41,7 +41,10 @@ async function request(runtime, route, { method = 'GET', body, status = 200, aut
   const response = await fetch(`${runtime.url}/${route}`, {
     method, headers, body: JSON.stringify(body), signal: AbortSignal.timeout(10000),
   });
-  assert.equal(response.status, status, `${method} ${route}: ${await response.clone().text()}`.slice(0, 250));
+  if (response.status !== status) {
+    const detail = (await response.text()).slice(0, 250);
+    assert.equal(response.status, status, `${method} ${route}: ${detail}`);
+  }
   return response;
 }
 
@@ -50,6 +53,7 @@ async function main() {
   const initial = await (await request(runtime, 'status')).json();
   assert.equal(initial.state, 'ACTIVE');
   assert.equal(initial.initial.seed, 42);
+  assert.equal(initial.seed, '42');
   assert.equal(initial.engine_matches, true);
   assert.equal(initial.origin, 'initial_census');
   const people = await (await request(runtime, 'individuals?limit=2')).json();
@@ -92,6 +96,14 @@ async function main() {
   assert.equal((await (await request(runtime, 'status')).json()).state, 'CONCLUDED');
   assert.equal((await (await request(runtime, 'individuals?limit=1')).json()).length, 1);
   assert.equal(cli(server, ['--archive', 'resume', world]).status, 1);
+  const archived = await start('observe', world);
+  assert.equal((await (await request(archived, 'status')).json()).state, 'CONCLUDED');
+  assert.deepEqual(await (await request(archived, 'individuals?limit=2')).json(), people);
+  await request(archived, 'runtime', { method: 'POST', body: { control: 'resume' }, status: 409 });
+  await request(archived, 'stop', { method: 'POST', auth: false, status: 401 });
+  await request(archived, 'stop', { method: 'POST', status: 204 });
+  for (let attempt = 0; archived.child.exitCode === null && attempt < 30; attempt += 1) await delay(100);
+  assert.equal(archived.child.exitCode, 0);
   console.log(JSON.stringify({ suite: 'archive-runtime', engine: initial.engine_id, pausedAt: paused.durable_tick, suspendedAt: checkpoint.tick, concludedAt: secondCheckpoint.tick, result: 'pass' }));
 }
 

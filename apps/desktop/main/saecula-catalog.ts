@@ -13,7 +13,7 @@ const missing = (error: unknown) => (error as NodeJS.ErrnoException)?.code === "
 
 export interface Connection { port: number; token: string }
 interface ControlRecord { token: string; launch: string; mode: "create" | "resume" | "observe" }
-interface Metadata { name: string; seed: string; executable: string; archivePath?: string }
+interface Metadata { name: string; seed: string; executable: string; archivePath?: string; worldId?: string }
 interface WorldStatus {
   state: "ACTIVE" | "SUSPENDED" | "CONCLUDED";
   engine_matches: boolean;
@@ -22,7 +22,7 @@ interface WorldStatus {
   world_id: string;
   seed?: string | null;
 }
-export interface CatalogWorld extends Omit<Metadata, "archivePath"> {
+export interface CatalogWorld extends Omit<Metadata, "archivePath" | "worldId"> {
   id: string;
   status?: WorldStatus;
   reachable: boolean;
@@ -102,7 +102,19 @@ export class WorldCatalog {
   }
 
   private async status(entry: string, executable = this.executable): Promise<WorldStatus> {
-    return JSON.parse(await this.command(executable, "status", await this.archive(entry))) as WorldStatus;
+    const status = JSON.parse(await this.command(executable, "status", await this.archive(entry))) as WorldStatus;
+    const meta = await this.metadata(entry);
+    // Older catalogs stored only the seed. Bind the first matching archive once.
+    const seed = /^\d+$/.test(meta.seed) ? BigInt(meta.seed).toString() : meta.seed;
+    if (!digest.test(status.world_id) || (meta.worldId !== undefined
+      ? meta.worldId !== status.world_id
+      : seed !== (status.seed ?? "—"))) {
+      throw new Error("Identità dell’archivio diversa dal mondo registrato. Ripristina la cartella originale.");
+    }
+    if (meta.worldId === undefined) {
+      await writeRecord(path.join(entry, "world.json"), { ...meta, worldId: status.world_id });
+    }
+    return status;
   }
 
   private async metadata(entry: string): Promise<Metadata> {
@@ -235,7 +247,14 @@ export class WorldCatalog {
       const entry = path.join(this.root, id);
       await fs.mkdir(entry);
       await writeRecord(path.join(entry, "world.json"), { name: name.trim(), seed, executable });
-      return { id, connection: await this.launch(entry, "create", this.executable, seed) };
+      const connection = await this.launch(entry, "create", this.executable, seed);
+      try {
+        await this.status(entry);
+      } catch (error) {
+        await archiveRequest(connection, "stop", "POST").catch(() => undefined);
+        throw error;
+      }
+      return { id, connection };
     });
   }
 
@@ -259,7 +278,7 @@ export class WorldCatalog {
       const entry = path.join(this.root, randomUUID());
       await fs.mkdir(entry);
       await writeRecord(path.join(entry, "world.json"), {
-        name: path.basename(archive) || status.world_id.slice(0, 12), seed, executable, archivePath: archive,
+        name: path.basename(archive) || status.world_id.slice(0, 12), seed, executable, archivePath: archive, worldId: status.world_id,
       });
     });
   }
@@ -288,7 +307,10 @@ export class WorldCatalog {
       const status = await this.status(entry);
       const existing = await this.connection(entry);
       if (status.state === "ACTIVE" && !existing) throw new Error("Sospendi il processo esterno prima di concludere il mondo.");
-      if (existing) await archiveRequest(existing, "stop", "POST");
+      if (existing) {
+        await archiveRequest(existing, "stop", "POST");
+        await this.status(entry);
+      }
       const archive = await this.archive(entry);
       if (status.engine_matches) {
         await this.command(this.executable, "conclude", archive);

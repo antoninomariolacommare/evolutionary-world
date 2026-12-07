@@ -2,6 +2,11 @@
 
 No accepted Alpha or 1.0 release yet. This records merged product changes and keeps upstream version numbers distinct from Saecula releases. Add dated entries with PR/commit when merged; do not list planned features as shipped.
 
+## Windows Alpha review candidate · 2026-12-07
+
+- The Windows x64 package opens the catalog directly. Its MSI smoke exercises separate named worlds, background execution, suspension, portable relocation, resume and permanent conclusion.
+- MSI archive checks cover a naturally extinct community and a dead person removed from the live simulation. The incompatible-engine drill confirms that a durable tail is preserved until the verified original executable can recover it.
+
 ## Local Alpha development branch · 2026-12-06
 
 - The existing Electron app builds from PowerShell and flushes staged world files correctly on Windows.

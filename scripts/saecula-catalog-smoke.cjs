@@ -105,6 +105,17 @@ async function main() {
   await ui.wait(catalogVisible);
   assert.equal(await ui.evaluate(`window.saeculaObserver.openWorld('invalid-id', false).then(() => false, () => true)`), true);
   await create(ui, 'Aurora', '42');
+  await ui.wait(`!document.querySelector('.saecula-observer-controls select').disabled`);
+  await ui.evaluate(`(() => {
+    const speed = document.querySelector('.saecula-observer-controls select');
+    speed.value = '2';
+    speed.dispatchEvent(new Event('change', { bubbles: true }));
+  })()`);
+  await ui.wait(`window.saeculaObserver.runtime().then(state => state.speed === 2)`);
+  await click(ui, '.saecula-observer-controls button', '/^Pausa$|^Pause$/');
+  await ui.wait(`window.saeculaObserver.runtime().then(state => state.paused)`);
+  await click(ui, '.saecula-observer-controls button', '/^Continua$|^Continue$/');
+  await ui.wait(`window.saeculaObserver.runtime().then(state => !state.paused)`);
   await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
   await ui.evaluate(`document.querySelector('.saecula-observer-archive li button').click()`);
   await ui.wait(`!!document.querySelector('.saecula-live-person')`);
@@ -126,16 +137,19 @@ async function main() {
   ui = await launch(reopenedDistribution);
   await ui.wait(catalogVisible);
   const row = (name) => `[...document.querySelectorAll('.saecula-worlds > li')].find(row => row.querySelector('h3').textContent === '${name}')`;
-  await ui.wait(`!!(${row('Vespro')})`);
-  await ui.evaluate(`${row('Vespro')}.querySelectorAll('button')[1].click()`);
+  async function clickVespro(label) {
+    const button = `[...(${row('Vespro')}?.querySelectorAll('button') ?? [])].find(b => ${label}.test(b.textContent) && !b.disabled)`;
+    await ui.wait(`!!${button}`);
+    await ui.evaluate(`${button}.click()`);
+  }
+  await clickVespro('/^Riprendi$|^Resume$/');
   await ui.wait(mapVisible);
   await click(ui, '.saecula-observer-controls button', '/Arresta motore|Stop engine/');
   await ui.wait(catalogVisible);
-  await ui.wait(`!!(${row('Vespro')})`);
-  await ui.evaluate(`${row('Vespro')}.querySelector('.saecula-catalog-actions button:last-child').click()`);
+  await clickVespro('/^Concludi$|^Conclude$/');
   await click(ui, '.saecula-worlds button', '/Concludi definitivamente|Conclude permanently/');
   await until(() => nativeStatus('Vespro').state === 'CONCLUDED', 'permanent conclusion');
-  await ui.evaluate(`${row('Vespro')}.querySelector('button').click()`);
+  await clickVespro('/^Apri$|^Open$/');
   await ui.wait(`document.querySelectorAll('.saecula-observer-archive li').length > 0`);
   assert.equal(await ui.evaluate(`!!document.querySelector('.saecula-observer-map canvas')`), false);
   await ui.evaluate(`document.querySelector('.saecula-observer-archive li button').click()`);

@@ -36,7 +36,7 @@ node scripts/saecula-runtime-smoke.cjs
 On Windows, extract the candidate ZIP into a disposable directory and pass that directory to the UI smoke test. It opens the packaged Electron app with a fresh profile, creates two named worlds, checks live and historical inspection, closes and reopens the observer, and concludes a world. The native processes and temporary profiles used by the test are separate from the owner's catalog.
 
 ```powershell
-node scripts/saecula-catalog-smoke.cjs 'C:\path\to\extracted\Saecula'
+node scripts/saecula-catalog-smoke.cjs 'C:\path\to\extracted\Saecula' 'C:\path\to\second\extraction'
 pnpm --dir apps/desktop run build:main
 $env:RUSTFLAGS = '--cfg saecula_qa_incompatible'
 cargo build --release --locked --target-dir target/saecula-incompatible --bin simulation-rs
@@ -45,6 +45,8 @@ node scripts/saecula-update-smoke.cjs
 ```
 
 The second executable has a different engine fingerprint. The update test force-terminates a disposable writer, verifies incompatible resume and world creation are refused, tests refusal with the original executable unavailable, and verifies conclusion with the checksum-verified original. It confirms the durable tick and engine provenance survive conclusion.
+
+For the catalog smoke, the optional second argument exercises reopening with another extraction of the same ZIP and the same profile. The test blocks Chromium remote requests and checks that the archive remains readable after relocation and conclusion.
 
 ## Build and release evidence
 - Rust: fmt check, clippy workspace all targets, release workspace tests, build. Frontend and Electron: existing lint, typecheck, unit/build commands and actual smoke. Run applicable performance gates and archive/lifecycle regressions.

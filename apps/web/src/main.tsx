@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
@@ -6,8 +7,10 @@ import { initAnalytics, refreshAnalyticsContext } from './shared/observability'
 import { reloadAppSafely } from './simulation/worldSource'
 import { isDesktopStartupPending } from './shared/desktopStartup'
 import { getLocale, initI18n } from './i18n'
+import { ArchiveObserverView } from './saecula/observer-bridge'
 
-initAnalytics()
+const archiveObserver = !!window.saeculaObserver
+if (!archiveObserver) initAnalytics()
 
 // The chosen language loads before the first render; it never blocks for long
 // and falls back to English.
@@ -21,7 +24,13 @@ void initI18n()
   .finally(() => {
     createRoot(document.getElementById('root')!).render(
       <ErrorBoundary>
-        <App />
+        {archiveObserver ? (
+          <Suspense fallback={null}>
+            <ArchiveObserverView />
+          </Suspense>
+        ) : (
+          <App />
+        )}
       </ErrorBoundary>,
     )
   })

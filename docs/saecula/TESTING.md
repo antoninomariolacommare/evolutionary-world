@@ -22,6 +22,36 @@ Record build SHA, engine identity, environment, commands, actual results and art
 
 Use disposable test directories; never test destructive failures against the owner's worlds. For disk/interruption fault injection label simulated versus real failures. For native/WASM parity use existing scripts. If an intentional behavioral change shifts a trajectory, compare determinism within the new build and report old/new behavior instead of requiring old hashes. Verify no unrecorded state mutations from pressure controls or unsupported commands.
 
+## Native archive development smoke
+
+From the repository root, build both native executables together in Release and run the local process smoke. The script starts its own processes on loopback and uses a new directory under the OS temporary folder. It checks access control, writer exclusion, frame and census reads, pause, suspension, exact-engine resume and conclusion. It also force-terminates a disposable writer, resumes the same world and compares its checkpoint and event hashes against a continuous run at the recovered tick. This is native API evidence. The Alpha UI and packaged Windows acceptance cases require their own runs.
+
+```powershell
+cargo build --release --locked --bin simulation-rs --bin headless
+node scripts/saecula-runtime-smoke.cjs
+```
+
+## Packaged catalog and incompatible-engine checks
+
+On Windows, extract the candidate ZIP into a disposable directory and pass that directory to the UI smoke test. It opens the packaged Electron app with a fresh profile, creates two named worlds, checks live and historical inspection, closes and reopens the observer, and concludes a world. The native processes and temporary profiles used by the test are separate from the owner's catalog.
+
+```powershell
+node scripts/saecula-catalog-smoke.cjs 'C:\path\to\extracted\Saecula' 'C:\path\to\second\extraction'
+pnpm --dir apps/desktop run build:main
+$env:RUSTFLAGS = '--cfg saecula_qa_incompatible'
+cargo build --release --locked --target-dir target/saecula-incompatible --bin simulation-rs
+Remove-Item Env:RUSTFLAGS
+node scripts/saecula-update-smoke.cjs
+```
+
+The second executable has a different engine fingerprint. The update test force-terminates a disposable writer, verifies incompatible resume and world creation are refused, tests refusal with the original executable unavailable, and verifies conclusion with the checksum-verified original. It confirms the durable tick and engine provenance survive conclusion.
+
+For the catalog smoke, the optional second argument exercises reopening with another extraction of the same ZIP and the same profile. The test blocks Chromium remote requests and checks that the archive remains readable after relocation and conclusion.
+
+## Independent Windows QA
+
+See [MSI results and commands](QA-MSI.md) for the identity regression, failed checkpoint injection, one-hour packaged run and sanitized measurements. The extended catalog smoke also substitutes a same-seed archive at confirmation. Run it on a build containing the A04 identity fix.
+
 ## Build and release evidence
 - Rust: fmt check, clippy workspace all targets, release workspace tests, build. Frontend and Electron: existing lint, typecheck, unit/build commands and actual smoke. Run applicable performance gates and archive/lifecycle regressions.
 - Provide Windows artifact from CI or local build, exact SHA, checksums if available, launch instructions and data location. Artifact access depends on repository permissions; never call a public-repo artifact private. Keep upstream deploy/release jobs disabled; add separate authorized artifact-only workflow if needed.

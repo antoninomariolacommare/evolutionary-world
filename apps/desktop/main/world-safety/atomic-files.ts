@@ -33,7 +33,8 @@ export async function syncDirectoryBestEffortAsync(
 }
 
 export function syncFile(filePath: string): void {
-  const fd = fs.openSync(filePath, "r");
+  // Windows FlushFileBuffers requires a handle opened with write access.
+  const fd = fs.openSync(filePath, process.platform === "win32" ? "r+" : "r");
   try {
     fs.fsyncSync(fd);
   } finally {

@@ -653,13 +653,18 @@ test("refuses exports that could overwrite managed world data through an alias",
   const external = path.join(root, "external-marker");
   try {
     mkdirSync(path.join(dataRoot, "worlds"), { recursive: true });
-    writeFileSync(external, "external");
+    if (process.platform === "win32") mkdirSync(external);
+    else writeFileSync(external, "external");
     symlinkSync(
       dataRoot,
       alias,
       process.platform === "win32" ? "junction" : "dir",
     );
-    symlinkSync(external, path.join(dataRoot, "worlds", "_live"), "file");
+    symlinkSync(
+      external,
+      path.join(dataRoot, "worlds", "_live"),
+      process.platform === "win32" ? "junction" : "file",
+    );
     assert.throws(
       () =>
         assertExportOutsideDataRoot(
@@ -1101,8 +1106,13 @@ test("recovery never activates a symlinked rollback marker", () => {
   const external = path.join(root, "external");
   try {
     writeFileSync(marker, "current-world");
-    writeFileSync(external, "external-world");
-    symlinkSync(external, `${marker}.rollback-token`, "file");
+    if (process.platform === "win32") mkdirSync(external);
+    else writeFileSync(external, "external-world");
+    symlinkSync(
+      external,
+      `${marker}.rollback-token`,
+      process.platform === "win32" ? "junction" : "file",
+    );
     assert.throws(
       () => recoverInterruptedFileReplacement(marker),
       /unsafe rollback entry/,

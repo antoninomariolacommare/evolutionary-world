@@ -15,9 +15,11 @@
     "test:main": "pnpm run build:main && node --test dist/main/*.test.js",
     "build:renderer": "cd ../web && cross-env VITE_DESKTOP=1 pnpm run build",
     "build": "pnpm run build:main && pnpm run build:renderer && pnpm run copy:renderer",
-    "copy:renderer": "rm -rf dist/renderer && cp -R ../web/dist dist/renderer",
+    "copy:renderer": "node -e \"const fs = require('node:fs'); fs.rmSync('dist/renderer', { recursive: true, force: true }); fs.cpSync('../web/dist', 'dist/renderer', { recursive: true });\"",
     "dev": "pnpm run build:main && electron .",
+    "dev:archive": "pnpm run build:main && electron dist/main/saecula-observer.js",
     "pack": "pnpm run build && electron-builder --publish never",
+    "pack:saecula:win": "pnpm exec electron --version && pnpm run build && electron-builder --config electron-builder.saecula.yml --publish never --win --x64",
     "release": "pnpm run build && electron-builder --publish always",
     "clean": "rm -rf dist out"
   },

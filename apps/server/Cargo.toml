@@ -9,6 +9,7 @@ path = "src/main.rs"
 
 [dependencies]
 sim-core    = { path = "../../crates/sim-core", features = ["parallel"] }
+world-history = { path = "../../crates/world-history" }
 tokio       = { version = "1",   features = ["full"] }
 axum        = { version = "0.8", features = ["ws"] }
 serde       = { version = "1",   features = ["derive"] }

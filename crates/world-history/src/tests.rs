@@ -117,6 +117,24 @@ fn full_checkpoint_and_rng_are_neutral_for_multiple_seeds_and_resume() {
         same(&plain, s.simulation());
     }
 }
+
+#[test]
+fn observer_frames_preserve_checkpoint_and_history() {
+    let quiet_dir = TempDir::new().unwrap();
+    let observed_dir = TempDir::new().unwrap();
+    let mut quiet = Session::create(quiet_dir.path(), Simulation::new(42)).unwrap();
+    let mut observed = Session::create(observed_dir.path(), Simulation::new(42)).unwrap();
+    for _ in 0..80 {
+        let _ = observed.observer_frame();
+        quiet.step().unwrap();
+        observed.step().unwrap();
+    }
+    same(quiet.simulation(), observed.simulation());
+    assert_eq!(
+        quiet.checkpoint().unwrap().batch_digest,
+        observed.checkpoint().unwrap().batch_digest
+    );
+}
 #[test]
 fn seed_42_continues_at_6001_and_6100_with_identical_history() {
     let continuous = TempDir::new().unwrap();

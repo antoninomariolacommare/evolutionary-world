@@ -1,7 +1,7 @@
 use crate::{fail, Checkpoint, Result, Store};
 use sim_core::{
     history::{observe_all, observe_world},
-    sim::simulation::Simulation,
+    sim::{serialize::FramePayload, simulation::Simulation},
 };
 use std::path::Path;
 
@@ -70,6 +70,11 @@ impl Session {
     }
     pub fn simulation(&self) -> &Simulation {
         &self.sim
+    }
+    /// Full observer frame. Frame serialization updates only renderer caches,
+    /// which are excluded from the authoritative checkpoint and replay.
+    pub fn observer_frame(&mut self) -> FramePayload {
+        self.sim.state_frame()
     }
     pub fn position(&self) -> u64 {
         self.seq

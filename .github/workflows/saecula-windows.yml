@@ -1,0 +1,76 @@
+name: Saecula Windows validation
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/saecula-windows.yml
+      - Cargo.lock
+      - apps/**
+      - crates/**
+      - scripts/saecula-*-smoke.cjs
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.repository == 'antoninomariolacommare/evolutionary-world' && (github.event_name == 'workflow_dispatch' || github.event.pull_request.head.ref == 'codex/saecula-alpha')
+    runs-on: windows-2022
+    timeout-minutes: 45
+    steps:
+      - name: Keep source and Bash scripts in LF
+        run: git config --global core.autocrlf false
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: dtolnay/rust-toolchain@683b588c487a69d01f6c6ddf40f036ff682cc2c8
+        with:
+          toolchain: nightly-2025-11-15
+          targets: wasm32-unknown-unknown
+          components: rust-src
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-pack
+      - name: Build renderer WASM
+        shell: bash
+        run: |
+          rustup run stable bash scripts/build-wasm.sh
+          bash scripts/build-wasm-threads.sh
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 11
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          cache: pnpm
+          cache-dependency-path: |
+            apps/web/pnpm-lock.yaml
+            apps/desktop/pnpm-lock.yaml
+      - name: Install locked dependencies
+        run: |
+          pnpm --dir apps/web install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm --dir apps/desktop install --frozen-lockfile
+      - name: Build and verify native archive runtime
+        run: |
+          cargo +stable build --release --locked --bin simulation-rs --bin headless
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          node scripts/saecula-runtime-smoke.cjs
+      - name: Create local Windows ZIP
+        run: |
+          pnpm --dir apps/desktop run pack:saecula:win
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $zip = Get-Item -LiteralPath 'apps/desktop/out/saecula-alpha/Saecula-Windows-x64.zip'
+          $hash = (Get-FileHash -LiteralPath $zip.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+          "Windows ZIP built from $env:GITHUB_SHA ($($zip.Length) bytes, SHA-256 $hash)." >> $env:GITHUB_STEP_SUMMARY
+      - uses: actions/upload-artifact@v7
+        if: github.event.repository.private
+        with:
+          name: Saecula-Windows-x64-${{ github.sha }}
+          path: apps/desktop/out/saecula-alpha/Saecula-Windows-x64.zip
+          if-no-files-found: error

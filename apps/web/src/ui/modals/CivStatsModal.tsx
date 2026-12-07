@@ -379,7 +379,8 @@ export function CivStatsModal({ world, onClose, onGuide, allowSceneNavigation = 
                     const hasBrewing = world.organisms.some(
                       (o) => o.alive && o.lineage_id === l.id && (o.discoveries ?? []).includes('brewing'),
                     )
-                    const canEnterTavern = allowSceneNavigation && hasEnterableBuilding(world, TAVERN_BUILDINGS, l.id)
+                    const canEnterTavern =
+                      allowSceneNavigation && hasEnterableBuilding(world, TAVERN_BUILDINGS, l.id)
                     return (
                       <tr key={l.id} role="row">
                         <td role="cell" data-label={t('dialogs.civ.lineages.name')}>
@@ -678,7 +679,8 @@ export function CivStatsModal({ world, onClose, onGuide, allowSceneNavigation = 
             {religions.length === 0 && <div className="civ-empty">{t('dialogs.civ.religions.empty')}</div>}
             {religions.map((r) => {
               const lineageId = r.founder_lineage ?? r.lineage_id ?? ''
-              const canEnterTemple = allowSceneNavigation && hasEnterableBuilding(world, TEMPLE_BUILDINGS, lineageId)
+              const canEnterTemple =
+                allowSceneNavigation && hasEnterableBuilding(world, TEMPLE_BUILDINGS, lineageId)
               return (
                 <div key={r.id} className="civ-row">
                   <span className="civ-row-head">

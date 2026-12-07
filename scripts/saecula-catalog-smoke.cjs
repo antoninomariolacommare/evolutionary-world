@@ -203,11 +203,31 @@ async function main() {
     await ui.wait(`!!${button}`);
     await ui.evaluate(`${button}.click()`);
   }
+  await create(ui, 'Twin', '18446744073709551615');
+  await click(ui, '.saecula-observer-controls button', '/Arresta motore|Stop engine/');
+  await ui.wait(catalogVisible);
   await clickVespro('/^Riprendi$|^Resume$/');
   await ui.wait(mapVisible);
   await click(ui, '.saecula-observer-controls button', '/Arresta motore|Stop engine/');
   await ui.wait(catalogVisible);
   await clickVespro('/^Concludi$|^Conclude$/');
+  // Substitute a different suspended world after the confirmation prompt appears.
+  const archiveFor = name => path.join(catalog, readdirSync(catalog).find(id =>
+    JSON.parse(readFileSync(path.join(catalog, id, 'world.json'), 'utf8')).name === name), 'archive');
+  const original = archiveFor('Vespro');
+  const twin = archiveFor('Twin');
+  const parked = path.join(profile, 'parked');
+  const { renameSync } = require('node:fs');
+  renameSync(original, parked);
+  renameSync(twin, original);
+  try {
+    await click(ui, '.saecula-worlds button', '/Concludi definitivamente|Conclude permanently/');
+    await ui.wait("/identità/i.test(document.querySelector('[role=alert]')?.textContent)");
+    assert.equal(nativeStatus('Vespro').state, 'SUSPENDED');
+  } finally {
+    renameSync(original, twin);
+    renameSync(parked, original);
+  }
   await click(ui, '.saecula-worlds button', '/Concludi definitivamente|Conclude permanently/');
   await until(() => nativeStatus('Vespro').state === 'CONCLUDED', 'permanent conclusion');
   await clickVespro('/^Apri$|^Open$/');

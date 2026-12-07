@@ -49,7 +49,33 @@ async function request(runtime, route, { method = 'GET', body, status = 200, aut
   return response;
 }
 
+async function failedCheckpoint() {
+  const fs = require('node:fs');
+  const dir = path.join(testRoot, 'Blocked checkpoint');
+  const runtime = await start('create', dir, '42');
+  await delay(500);
+  await request(runtime, 'runtime', { method: 'POST', body: { control: 'pause' } });
+  const before = await (await request(runtime, 'status')).json();
+  const checkpoints = path.join(dir, 'checkpoints');
+  const parked = path.join(dir, 'saved-checkpoints');
+  fs.renameSync(checkpoints, parked);
+  fs.writeFileSync(checkpoints, 'Simulated unavailable checkpoint directory', { flag: 'wx' });
+  try {
+    await request(runtime, 'suspend', { method: 'POST', status: 500 });
+    assert.equal((await (await request(runtime, 'runtime')).json()).active, false);
+  } finally {
+    fs.unlinkSync(checkpoints);
+    fs.renameSync(parked, checkpoints);
+  }
+  await request(runtime, 'stop', { method: 'POST', status: 204 });
+  const resumed = await start('resume', dir);
+  const checkpoint = await (await request(resumed, 'suspend', { method: 'POST' })).json();
+  assert.ok(checkpoint.tick >= before.durable_tick);
+  await request(resumed, 'stop', { method: 'POST', status: 204 });
+}
+
 async function main() {
+  await failedCheckpoint();
   const runtime = await start('create', world, '42');
   const initial = await (await request(runtime, 'status')).json();
   assert.equal(initial.state, 'ACTIVE');

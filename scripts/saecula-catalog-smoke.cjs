@@ -7,7 +7,7 @@ const path = require('node:path');
 const { setTimeout: delay } = require('node:timers/promises');
 
 const distribution = path.resolve(process.argv[2] ?? 'apps/desktop/out/saecula-alpha/win-unpacked');
-const reopenedDistribution = process.argv[3] ? path.resolve(process.argv[3]) : distribution;
+const reopenedDistribution = process.argv[3] && process.argv[3] !== '--endurance' ? path.resolve(process.argv[3]) : distribution;
 const profile = mkdtempSync(path.join(tmpdir(), 'saecula-catalog-smoke-'));
 const catalog = path.join(profile, 'world-catalog');
 const engine = path.join(distribution, 'resources/bin/simulation-rs.exe');
@@ -100,7 +100,68 @@ function nativeStatus(name) {
   return JSON.parse(result.stdout);
 }
 
+async function endurance() {
+  const fs = require('node:fs');
+  const { DatabaseSync } = require('node:sqlite');
+  let ui = await launch();
+  await create(ui, 'Endurance', '42');
+  const entry = path.join(catalog, readdirSync(catalog)[0]);
+  const archive = path.join(entry, 'archive');
+  const record = JSON.parse(readFileSync(path.join(entry, 'runtime.json')));
+  const port = readFileSync(path.join(entry, record.launch + '.log'), 'utf8').match(/127\.0\.0\.1:(\d+)/)[1];
+  const get = async route => {
+    const r = await fetch('http://127.0.0.1:' + port + '/saecula/v1/' + route, {
+      headers: { Authorization: 'Bearer ' + record.token }, signal: AbortSignal.timeout(10000),
+    });
+    assert.equal(r.status, 200);
+    return r.json();
+  };
+  const start = performance.now();
+  let previous = -1;
+  for (;;) {
+    const elapsed = (performance.now() - start) / 1000;
+    if (elapsed >= 1200 && elapsed < 1800 && ui) { await ui.close(); ui = null; }
+    if (elapsed >= 1800 && !ui) {
+      ui = await launch();
+      await click(ui, '.saecula-worlds button', '/^Apri$|^Open$/');
+      await ui.wait(mapVisible);
+    }
+    const t = performance.now();
+    const status = await get('status');
+    await get('individuals?limit=25');
+    const apiMs = performance.now() - t;
+    const u = performance.now();
+    if (ui) assert.equal(await ui.evaluate('window.saeculaObserver.runtime().then(s => !s.paused && ' + mapVisible + ')'), true);
+    const uiMs = ui ? performance.now() - u : null;
+    const ps = spawnSync('powershell.exe', ['-NoProfile', '-Command', [
+      '$p=Get-CimInstance Win32_Process | Where-Object {$_.CommandLine -like ("*"+$env:QA_PROFILE+"*") -and $_.Name -like "*.exe"}',
+      'Get-Process -Id $p.ProcessId | Select-Object ProcessName,Id,CPU,WorkingSet64 | ConvertTo-Json -Compress',
+    ].join(';')], { env: { ...env, QA_PROFILE: profile }, encoding: 'utf8', windowsHide: true });
+    const processes = [JSON.parse(ps.stdout)].flat();
+    assert.ok(processes.some(p => p.ProcessName === 'simulation-rs' && p.WorkingSet64 > 0 && Number.isFinite(p.CPU)));
+    const db = new DatabaseSync(path.join(archive, 'world.sqlite'), { readOnly: true, timeout: 5000 });
+    let events;
+    try { events = db.prepare('SELECT kind,count(*) n FROM events GROUP BY kind').all(); }
+    finally { db.close(); }
+    const bytes = readdirSync(archive, { recursive: true, withFileTypes: true }).reduce((sum, file) =>
+      sum + (file.isFile() ? fs.statSync(path.join(file.parentPath, file.name), { throwIfNoEntry: false })?.size || 0 : 0), 0);
+    const disk = fs.statfsSync(archive);
+    const tick = status.durable_tick;
+    console.log(JSON.stringify({ utc: new Date(), elapsed, tick, events, bytes, free: disk.bavail * disk.bsize, apiMs, uiMs, processes }));
+    assert.ok(tick > previous);
+    previous = tick;
+    if (elapsed >= 3630) break;
+    await delay(30000);
+  }
+  await click(ui, '.saecula-observer-controls button', '/Sospendi mondo|Suspend world/');
+  await until(() => nativeStatus('Endurance').state === 'SUSPENDED', 'final suspension');
+  await ui.close();
+  console.log(JSON.stringify(nativeStatus('Endurance')));
+}
+
+
 async function main() {
+  if (process.argv.includes('--endurance')) return endurance();
   let ui = await launch();
   await ui.wait(catalogVisible);
   assert.equal(await ui.evaluate(`window.saeculaObserver.openWorld('invalid-id', false).then(() => false, () => true)`), true);
@@ -159,7 +220,7 @@ async function main() {
   console.log(JSON.stringify({ result: 'pass', relocated: distribution !== reopenedDistribution, continuedAt: last }));
 }
 
-const timeout = setTimeout(() => { desktop?.kill(); process.exit(1); }, 180000);
+const timeout = setTimeout(() => { desktop?.kill(); process.exit(1); }, process.argv.includes('--endurance') ? 4200000 : 180000);
 
 main().catch((error) => { console.error(error); process.exitCode = 1; })
   .finally(async () => {

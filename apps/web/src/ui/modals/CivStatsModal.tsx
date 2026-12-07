@@ -18,6 +18,7 @@ interface Props {
   world: WorldState
   onClose: () => void
   onGuide?: (lineageId: string, strategy: LineageStrategy) => Promise<boolean>
+  allowSceneNavigation?: boolean
 }
 
 const GUIDANCE: Array<{
@@ -149,7 +150,7 @@ const ART_EMOJI: Record<string, string> = {
   digital: '\u{1F5A5}\u{FE0F}',
 }
 
-export function CivStatsModal({ world, onClose, onGuide }: Props) {
+export function CivStatsModal({ world, onClose, onGuide, allowSceneNavigation = true }: Props) {
   const [guidanceBusy, setGuidanceBusy] = useState<Record<string, boolean>>({})
   const [guidanceResult, setGuidanceResult] = useState<Record<string, string>>({})
   const [showAllCampaigns, setShowAllCampaigns] = useState(false)
@@ -378,7 +379,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
                     const hasBrewing = world.organisms.some(
                       (o) => o.alive && o.lineage_id === l.id && (o.discoveries ?? []).includes('brewing'),
                     )
-                    const canEnterTavern = hasEnterableBuilding(world, TAVERN_BUILDINGS, l.id)
+                    const canEnterTavern = allowSceneNavigation && hasEnterableBuilding(world, TAVERN_BUILDINGS, l.id)
                     return (
                       <tr key={l.id} role="row">
                         <td role="cell" data-label={t('dialogs.civ.lineages.name')}>
@@ -677,7 +678,7 @@ export function CivStatsModal({ world, onClose, onGuide }: Props) {
             {religions.length === 0 && <div className="civ-empty">{t('dialogs.civ.religions.empty')}</div>}
             {religions.map((r) => {
               const lineageId = r.founder_lineage ?? r.lineage_id ?? ''
-              const canEnterTemple = hasEnterableBuilding(world, TEMPLE_BUILDINGS, lineageId)
+              const canEnterTemple = allowSceneNavigation && hasEnterableBuilding(world, TEMPLE_BUILDINGS, lineageId)
               return (
                 <div key={r.id} className="civ-row">
                   <span className="civ-row-head">

@@ -132,6 +132,9 @@ export class HeatGrid {
       case 'mood':
         this.moodOverlay(organisms, ox, oy)
         break
+      case 'religion':
+        this.religionOverlay(organisms, ox, oy)
+        break
       default:
         break
     }
@@ -429,6 +432,34 @@ export class HeatGrid {
         Math.round(255 - t2 * 200),
         Number((0.25 + t2 * 0.45).toFixed(2)),
       )
+    }
+  }
+
+  /** Display observed adherents, not a territorial claim. Mixed cells average their colors. */
+  private religionOverlay(organisms: WorldState['organisms'], ox: number, oy: number): void {
+    const cells = new Map<number, { r: number; g: number; b: number; count: number }>()
+    for (const org of organisms) {
+      if (!org.alive || !org.religion_id) continue
+      const color = parseColor(lineageColor(`faith:${org.religion_id}`))
+      const x = Math.round(org.x - ox)
+      const y = Math.round(org.y - oy)
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const col = x + dx
+          const row = y + dy
+          if (col < 0 || col >= this.width || row < 0 || row >= this.height) continue
+          const index = row * this.width + col
+          const cell = cells.get(index) ?? { r: 0, g: 0, b: 0, count: 0 }
+          cell.r += color.r
+          cell.g += color.g
+          cell.b += color.b
+          cell.count++
+          cells.set(index, cell)
+        }
+      }
+    }
+    for (const [index, cell] of cells) {
+      this.blend(index, cell.r / cell.count, cell.g / cell.count, cell.b / cell.count, 0.8)
     }
   }
 

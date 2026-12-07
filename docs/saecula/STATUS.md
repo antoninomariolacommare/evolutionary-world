@@ -17,6 +17,10 @@ A04/A06 on `codex/saecula-qa` from PR #7 at `080edb53`. Use the [QA package and 
 ## Review state
 The public [draft PR #7](https://github.com/antoninomariolacommare/evolutionary-world/pull/7) tracks `codex/saecula-alpha`. Its initial range of eight commits was scanned for credential patterns, binary changes and local-data paths before the authorized push. Generated packages and archives stay local.
 
+## Product follow-up — world atlas
+
+PR #7 is merged as a technical baseline, not product acceptance. The world atlas branch restores existing map lenses and statistics, civilization, vocabulary and individual-search panels in the native observer; a new religion lens renders recorded living adherents rather than claiming faith territories. No simulation or archive schema change in this increment. Windows build and actual UI validation remain pending. God mode G01, coherent in-world naming, independent language/culture models and persistent historical aggregates remain open. See the [product direction](https://github.com/antoninomariolacommare/evolutionary-world/pull/7#issuecomment-7498271428).
+
 ## Next action
 Review and integrate codex/saecula-qa into codex/saecula-alpha, then verify integration CI and submit the corrected package for owner acceptance. PR #7 alone still contains the reproduced P0. No main merge or release.
 

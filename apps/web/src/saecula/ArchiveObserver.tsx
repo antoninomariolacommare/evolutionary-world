@@ -1,4 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
+import { AtlasControls, type AtlasPanel } from './AtlasControls'
+import { StatsModal } from '../ui/modals/StatsModal'
+import { CivStatsModal } from '../ui/modals/CivStatsModal'
+import { LanguageModal } from '../ui/modals/LanguageModal'
+import { OrgSearchModal } from '../ui/modals/OrgSearchModal'
 import { WorldView } from '../game/render/WorldView'
 import type { WorldState } from '../shared/types'
 import { mergeFrame, type MergeCaches } from '../simulation/merge'
@@ -69,6 +74,7 @@ export default function ArchiveObserver({
   const [controlError, setControlError] = useState(false)
   const [busy, setBusy] = useState(false)
   const [historyTab, setHistoryTab] = useState<'people' | 'communities'>('people')
+  const [atlasPanel, setAtlasPanel] = useState<AtlasPanel | null>(null)
   const selected = useUIStore((state) => state.selectedOrgId)
   const selectOrg = useUIStore((state) => state.selectOrg)
   const currentCursor = cursors[cursors.length - 1]
@@ -93,6 +99,7 @@ export default function ArchiveObserver({
           selectOrg(null)
           setCensus(undefined)
           setCursors([''])
+          setAtlasPanel(null)
         }
         worldId = archive.world_id
         setStatus(archive)
@@ -232,6 +239,34 @@ export default function ArchiveObserver({
         <p className="saecula-observer-error" role="alert">
           {label.controlError}
         </p>
+      )}
+      {world && runtime?.active && <AtlasControls world={world} openPanel={setAtlasPanel} />}
+      {world && runtime?.active && atlasPanel === 'stats' && (
+        <StatsModal world={world} onClose={() => setAtlasPanel(null)} />
+      )}
+      {world && runtime?.active && atlasPanel === 'civilizations' && (
+        <CivStatsModal world={world} onClose={() => setAtlasPanel(null)} allowSceneNavigation={false} />
+      )}
+      {world && runtime?.active && atlasPanel === 'language' && (
+        <LanguageModal
+          organisms={world.organisms.filter((person) => person.alive)}
+          lineageWords={world.lineage_words}
+          sexWords={world.sex_words}
+          lineageNames={world.lineage_names}
+          onClose={() => setAtlasPanel(null)}
+        />
+      )}
+      {world && runtime?.active && atlasPanel === 'people' && (
+        <OrgSearchModal
+          organisms={world.organisms}
+          lineageNames={world.lineage_names}
+          onTrack={(id) => {
+            selectOrg(id)
+            setHistoryTab('people')
+            setAtlasPanel(null)
+          }}
+          onClose={() => setAtlasPanel(null)}
+        />
       )}
       <div className="saecula-observer-layout">
         <main className="saecula-observer-map">

@@ -62,7 +62,7 @@ function Timeline({
           <li key={`${sequence}:${ordinal}`}>
             <strong>{observation.kind.replace(/([a-z])([A-Z])/g, '$1 $2')}</strong>
             <span>Tick {observation.tick}</span>
-                {typeof observation.data?.name === 'string' && <span>{observation.data.name}</span>}
+            {typeof observation.data?.name === 'string' && <span>{observation.data.name}</span>}
             {observation.communities?.map((party) =>
               party.id === id ? (
                 <span key={`${party.role}:${party.id}`} title={party.id}>

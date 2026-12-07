@@ -2,6 +2,10 @@
 
 No accepted Alpha or 1.0 release yet. This records merged product changes and keeps upstream version numbers distinct from Saecula releases. Add dated entries with PR/commit when merged; do not list planned features as shipped.
 
+## QA branch · 2026-12-07 · pending integration
+
+The catalog now checks world identity before opening, resuming or permanently concluding a world. If another archive has replaced it, restore the original directory. Verify older linked directories before first use because older catalog entries stored only the seed for identification. See [MSI QA](QA-MSI.md).
+
 ## Windows Alpha review candidate · 2026-12-07
 
 - The Windows x64 package opens the catalog directly. Its MSI smoke exercises separate named worlds, background execution, suspension, portable relocation, resume and permanent conclusion.

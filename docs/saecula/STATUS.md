@@ -2,6 +2,10 @@
 
 Updated 2026-12-07. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a` (merged PR6). Local `main` and `origin/main` matched when the branch was created. No open PRs or other worktrees were present at setup.
 
+## Independent MSI QA · 2026-12-07
+
+A04/A06 on `codex/saecula-qa` from PR #7 at `080edb53`. Use the [QA package and evidence](QA-MSI.md) in preference to the original ZIP below. G01 recorded in `dc82ced3`, endurance harness `215e67d4`, wrong-world conclusion fix and Windows build `04bd10c1`, extended regressions `361e35f3`. TypeScript compilation, native crash and failed-write recovery, identity, incompatible-engine and two-extraction packaged checks passed. Original package ran 3645 s. QA resumed and concluded a copy. No known outstanding P0 in tested scope after the fix. Legacy first binding and resource growth limits are documented. No pending source edits at handoff. Generated ZIP, profiles and raw logs stay local.
+
 ## What is done
 - PR1: deterministic full checkpoints and fork CI safeguards.
 - PR2: native permanent vital history and genealogies.
@@ -14,7 +18,7 @@ Updated 2026-12-07. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a`
 The public [draft PR #7](https://github.com/antoninomariolacommare/evolutionary-world/pull/7) tracks `codex/saecula-alpha`. Its initial range of eight commits was scanned for credential patterns, binary changes and local-data paths before the authorized push. Generated packages and archives stay local.
 
 ## Next action
-Review draft PR #7 independently and re-run the packaged acceptance scenarios. Use the MSI measurements below as the baseline for an extended endurance run before approving Alpha.
+Review and integrate codex/saecula-qa into codex/saecula-alpha, then verify integration CI and submit the corrected package for owner acceptance. PR #7 alone still contains the reproduced P0. No main merge or release.
 
 ## Active work register
 | Item | Evidence |
@@ -40,6 +44,6 @@ Review draft PR #7 independently and re-run the packaged acceptance scenarios. U
 | T10 packaged MSI sample | The candidate ZIP observed a disposable world restored from the seed-42 checkpoint at tick 9,100 with 341 living people. Two minutes with the packaged map open reached tick 10,214 at 9.08 ticks/s, with 109.3 MB native RSS, 24.52 native CPU seconds and 30.2 ms for one status-plus-census query. Two minutes after closing Electron reached tick 11,312 at 9.05 ticks/s, with 106.0 MB native RSS, 20.41 native CPU seconds and 12.2 ms for the same query. The writer stopped cleanly at tick 11,315 with 315 living people and an 85.1 MB archive. |
 | T07 archived subjects | The MSI packaged observer opened a concluded seed-42 archive and displayed the naturally recorded `CommunityExtinct` event for a community. It also read `Ancestor 0` and the recorded link to `ancestor-0001` from a separate concluded fixture. The fixture reproduced the existing deterministic pruning test and asserted the dead person was absent from the live simulation before conclusion. The record showed historical details only. |
 | CI checkpoints | The [5a0b326d pipeline](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47706899487) and [338424d3 pipeline](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47707638238) passed Rust lint, simulation test shards, performance gates, desktop typecheck, browser checks and native/WASM parity. The [candidate pipeline](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47758102979) passed frontend lint, both frontend test shards, build and native/WASM parity. Rust and desktop checks reused evidence from unchanged source keys. The [candidate Windows job](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47758102930) passed both WASM builds, the native archive smoke and ZIP packaging from `c0469bd7`. The public repository skipped ZIP upload. |
-| Outstanding evidence | Independent review and extended packaged endurance testing beyond the four-minute MSI sample before Alpha acceptance. |
+| Outstanding evidence | Superseded by independent QA above. Earlier results below the QA summary describe the original candidate. |
 
 If stopped by quota or context, resume by reading AGENTS, this entry, git status/log/diff and PR checks. A local-only commit is recoverable only from that local repository; do not claim remote persistence until push is confirmed. Never reset or clean a dirty worktree blindly. If an interruption prevents recording a handoff, inspect actual state before continuing.

@@ -36,6 +36,8 @@ Core and Desktop agree contract before parallel implementation:
 
 ## Local archive API in development
 
+On the QA branch, catalog metadata pins the native world ID. Legacy entries bind on first successful seed-consistent inspection. This changes only local catalog metadata. See [identity limits](QA-MSI.md).
+
 The packaged observer opens its catalog by default. Electron stores named worlds under `%APPDATA%/Saecula/world-catalog/<uuid>/archive`. Display names do not form paths. The main process launches detached native writers, records connection metadata in the private profile, and reconnects using an authenticated loopback status request. Closing the window does not stop a writer. Read-only processes expire after inactivity. The renderer receives only scoped IPC methods and display data.
 
 `archive-engines` keeps a content-addressed copy of each executable used to create a managed world. The native archive identity controls compatibility. An incompatible world can be read without a writer and can be sealed by the current executable if its durable state is aligned. Tail recovery uses a retained executable only after verifying its checksum and archive engine compatibility. Creating new worlds across an incompatible transition requires concluding the earlier managed worlds first.

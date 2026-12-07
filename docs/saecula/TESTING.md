@@ -48,6 +48,10 @@ The second executable has a different engine fingerprint. The update test force-
 
 For the catalog smoke, the optional second argument exercises reopening with another extraction of the same ZIP and the same profile. The test blocks Chromium remote requests and checks that the archive remains readable after relocation and conclusion.
 
+## Independent Windows QA
+
+See [MSI results and commands](QA-MSI.md) for the identity regression, failed checkpoint injection, one-hour packaged run and sanitized measurements. The extended catalog smoke also substitutes a same-seed archive at confirmation. Run it on a build containing the A04 identity fix.
+
 ## Build and release evidence
 - Rust: fmt check, clippy workspace all targets, release workspace tests, build. Frontend and Electron: existing lint, typecheck, unit/build commands and actual smoke. Run applicable performance gates and archive/lifecycle regressions.
 - Provide Windows artifact from CI or local build, exact SHA, checksums if available, launch instructions and data location. Artifact access depends on repository permissions; never call a public-repo artifact private. Keep upstream deploy/release jobs disabled; add separate authorized artifact-only workflow if needed.

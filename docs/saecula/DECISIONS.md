@@ -14,5 +14,6 @@ These are the product constraints carried forward from the project. Implementati
 | D08 | Operational | Git is the durable source of truth; task handoffs and test evidence go in tracked files and commits. Roles Core/Desktop/QA are coordinated and need not be concurrent. |
 | D09 | Operational | Alpha integration before perfection. Do not enable unsupported world-altering commands or hardware-dependent state changes that break deterministic archival replay. |
 | D10 | Operational | Credit-aware workflow: save checkpoints of work, reuse CI and harnesses, target context, separate review when useful. No autonomous public release or background-work guarantee. |
+| D11 | Approved 2026-12-07 | G01 follows Alpha acceptance at P1. Reuse The Human Box tools in optional God mode. Preserve autonomous operation by default. Unrecorded edits would break D05, so archive interventions with distinct provenance, tick, ordering and replay inputs. No Alpha intervention controls. |
 
 D08–D10 are implementation/management choices adopted to operationalize the approved direction, not independent product features. See PRODUCT, AGENTS and TESTING for their contracts.

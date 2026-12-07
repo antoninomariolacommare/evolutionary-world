@@ -62,6 +62,11 @@ const modes = [
     legend: it ? 'Verde → rosso: età media locale' : 'Green → red: local mean age',
   },
   {
+    id: 'threat',
+    name: it ? 'Minaccia percepita' : 'Perceived threat',
+    legend: it ? 'Paura degli abitanti, non rischio oggettivo' : 'Inhabitants’ fear, not objective hazard',
+  },
+  {
     id: 'mood',
     name: it ? 'Umore' : 'Mood',
     legend: it ? 'Giallo: positivo; rosso: negativo' : 'Yellow: positive; red: negative',
@@ -90,12 +95,14 @@ export function AtlasControls({
       if (!person.alive || !person.religion_id) continue
       counts.set(person.religion_id, (counts.get(person.religion_id) ?? 0) + 1)
     }
-    const names = new Map(world.religions?.map((religion) => [religion.id, religion.name]))
-    return [...counts].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({
-      id,
-      name: names.get(id) ?? id,
-      count,
-    }))
+    const names = new Map<string, string>(world.religions?.map((religion) => [religion.id, religion.name]))
+    return [...counts]
+      .sort((a, b) => b[1] - a[1])
+      .map(([id, count]) => ({
+        id,
+        name: names.get(id) ?? id,
+        count,
+      }))
   }, [world.organisms, world.religions])
 
   const claims = useMemo(
@@ -139,7 +146,9 @@ export function AtlasControls({
       </div>
       <div className="saecula-atlas-legend">
         <span>{description}</span>
-        <span>{it ? 'Fotogramma' : 'Snapshot'}: {world.tick.toLocaleString()}</span>
+        <span>
+          {it ? 'Fotogramma' : 'Snapshot'}: {world.tick.toLocaleString()}
+        </span>
         {mode === 'political' &&
           claims.map((id) => (
             <span key={id}>

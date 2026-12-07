@@ -19,9 +19,11 @@ A downloadable Windows executable or installer, preferably portable if practical
 
 Required Alpha scope: the vertical slice above, integration of PRs 1–5, and fixes for blocking correctness/usability/security defects. Remaining cognitive improvements are pursued alongside integration when bounded and validated; do not make first runnable delivery contingent on a total cognitive redesign. If a must-have is missing, label the build a development preview, not accepted Alpha.
 
-## After Alpha acceptance · P1 · Optional God mode
+## Playable product acceptance
 
-Keep autonomous observation as the default. Reuse The Human Box intervention tools only when the user opts in. Archive every applied intervention separately identifiable from autonomous events, with enough ordered input to replay it deterministically in the same engine. This is outside Alpha.
+The merged PR #7 is a technical foundation, not accepted gameplay. Restore usable observation and interaction instead of reducing the original experience. The user must be able to switch thematic maps, compare societies and resources, inspect people and trends, and intervene when desired. Map layers must reflect actual data; political claims, faith, language, ancestry and culture are distinct. Improve generated in-world naming without changing stable IDs. Retain historical coverage and mark missing observations rather than fabricating boundaries or indicators.
+
+Keep autonomous observation as the default. G01 is now a priority for the next playable build: reuse The Human Box intervention tools only when the user opts in. Archive every applied intervention separately identifiable from autonomous events, with enough ordered input to replay it deterministically in the same engine.
 
 ## Beta — distinctive simulation and observer experience
 Develop autobiographical memory, individual differences shaped by experience, learning and social transmission rather than inheritance of acquired state, meaningful trust/reputation/emotions, cultural diversity and less predetermined institutional trajectories. Improve map and history browsing (individuals, genealogy, communities, timeline, statistics and atlas), guided by real usage and verified mechanisms. Preserve useful existing rules; change them where they constrain the product. Not every suggested feature is already implemented.

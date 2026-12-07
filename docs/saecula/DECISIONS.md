@@ -16,4 +16,6 @@ These are the product constraints carried forward from the project. Implementati
 | D10 | Operational | Credit-aware workflow: save checkpoints of work, reuse CI and harnesses, target context, separate review when useful. No autonomous public release or background-work guarantee. |
 | D11 | Approved 2026-12-07 | G01 follows Alpha acceptance at P1. Reuse The Human Box tools in optional God mode. Preserve autonomous operation by default. Unrecorded edits would break D05, so archive interventions with distinct provenance, tick, ordering and replay inputs. No Alpha intervention controls. |
 
+D12 (product review, 2026-12-07): PR #7 is the technical baseline, not accepted gameplay. Prioritize a playable atlas, meaningful world indicators, better generated in-world names and optional God mode. This revises the timing in D11, not its integrity requirements. No product-name change is authorized.
+
 D08–D10 are implementation/management choices adopted to operationalize the approved direction, not independent product features. See PRODUCT, AGENTS and TESTING for their contracts.

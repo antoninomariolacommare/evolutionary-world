@@ -262,6 +262,7 @@ export default function ArchiveObserver({
           lineageNames={world.lineage_names}
           onTrack={(id) => {
             selectOrg(id)
+            useUIStore.getState().followOrg(id)
             setHistoryTab('people')
             setAtlasPanel(null)
           }}

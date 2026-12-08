@@ -25,6 +25,29 @@ The merged PR #7 is a technical foundation, not accepted gameplay. Restore usabl
 
 Keep autonomous observation as the default. G01 is now a priority for the next playable build: reuse The Human Box intervention tools only when the user opts in. Archive every applied intervention separately identifiable from autonomous events, with enough ordered input to replay it deterministically in the same engine.
 
+## Owner-approved product direction — 2026-12-08
+
+Saecula is a laboratory of artificial history: an autonomous world worth revisiting, studying and optionally influencing. Evaluate features by observable consequences, not code labels or test counts.
+
+| Pillar | Observable outcome |
+|---|---|
+| Individuals | Different decisions under similar conditions; experience changes later behavior. |
+| Demography | Births, deaths, families, migration and generational continuity. |
+| Economy | Resources, production, trade, ownership and inequality affect prosperity or decline. |
+| Politics | Settlements and political entities form, expand, fragment and disappear; authority, alliances, conflict and succession have consequences. |
+| Culture | Languages, beliefs, traditions and knowledge spread, diverge and are socially transmitted. |
+| Environment | Geography, climate, ecosystems and resource availability affect adaptation. |
+| History | Trace events, biographies, genealogies and territorial changes using retained evidence; disclose gaps. |
+| Interaction | Distinct thematic maps, statistics, search, person/society inspection and optional God mode. |
+
+### Next playable Alpha — one integrated delivery, then a stop/go decision
+
+Start from PR #8, reuse existing upstream capabilities and retain the working archive/runtime. Prioritize B02 (atlas, meaningful live statistics and trends), N01 (coherent names for people, settlements, peoples and territories without changing stable IDs), and G01 (optional recorded interventions). Provide separate political, resource, demographic, religion, language and culture views where authoritative data supports them; explicitly show missing coverage instead of substituting ancestry or inventing a model. Restore useful existing observation and intervention tools where compatible with archive integrity. Preserve the A01–A06 behavior.
+
+Acceptance on the actual MSI: create a world, observe and compare societies using the atlas and indicators, inspect named individuals and genealogies, exercise a supported God-mode intervention with recorded provenance and replay, suspend/reopen and consult retained history. Assess whether the world is interesting enough for the owner to return to voluntarily. A green build alone is not acceptance. Missing essential capabilities must be disclosed; do not silently relax the contract.
+
+Use existing credits only; no extra purchases, plan upgrades, generalized audits, or broad rewrites for this delivery. Prefer one integrated implementation effort, targeted tests and existing CI. If available resources run out, preserve the work and stop; do not start an open-ended next phase. The owner decides whether to continue after using the build. No new spending without approval.
+
 ## Beta — distinctive simulation and observer experience
 Develop autobiographical memory, individual differences shaped by experience, learning and social transmission rather than inheritance of acquired state, meaningful trust/reputation/emotions, cultural diversity and less predetermined institutional trajectories. Improve map and history browsing (individuals, genealogy, communities, timeline, statistics and atlas), guided by real usage and verified mechanisms. Preserve useful existing rules; change them where they constrain the product. Not every suggested feature is already implemented.
 

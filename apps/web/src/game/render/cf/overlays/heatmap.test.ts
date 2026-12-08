@@ -183,3 +183,24 @@ describe('food, wealth and mood lenses', () => {
     expect(wealthOf({})).toBe(0)
   })
 })
+
+describe('religion lens', () => {
+  it('colors living adherents only and blends mixed locations independently of iteration order', () => {
+    const world = makeWorld()
+    world.grid.path_trail = undefined
+    const a = { ...world.organisms[0], x: 5, y: 5, religion_id: 'a' }
+    const b = { ...world.organisms[1], x: 5, y: 5, religion_id: 'b' }
+    const dead = { ...a, x: 15, y: 10, alive: false }
+    const unaffiliated = { ...b, x: 20, y: 10, religion_id: null }
+    const settings = { overlay: 'religion', viewFlags: none, focus: 'all' }
+    const heat = new HeatGrid(W, H)
+    expect(heat.compute(world, settings, [a, b, dead, unaffiliated])).toBe(9)
+    const mixed = heat.rgba.slice()
+    expect(heat.tiles[10 * W + 15]).toBe(0)
+    expect(heat.tiles[10 * W + 20]).toBe(0)
+    heat.compute(world, settings, [b, a])
+    expect(heat.rgba).toEqual(mixed)
+    heat.compute(world, settings, [a])
+    expect(heat.rgba).not.toEqual(mixed)
+  })
+})

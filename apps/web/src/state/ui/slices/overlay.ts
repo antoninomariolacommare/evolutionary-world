@@ -20,6 +20,7 @@ const VALID_OVERLAYS = new Set([
   'food',
   'wealth',
   'mood',
+  'religion',
 ])
 
 function initialOverlay(): string | null {

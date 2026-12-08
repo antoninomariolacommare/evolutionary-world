@@ -1,5 +1,9 @@
 # Current status / handoff
 
+## 2026-12-08 — civilization-first direction (D14)
+
+Owner removed capillary individual simulation from scope. Existing PR #8 code at `2fa3245a73b21fd9833a8aadd006b8365578bfc9` is preserved; prior implementation mandate is suspended. Next action: bounded standalone evaluation of histsim and Kindling against existing Saecula; no engine switch, migration or new development authorized. No additional credits. Existing worlds and executables must remain intact. Local MSI working tree and any unpublished work are unverified. Older next-action entries below are historical, not instructions to resume development.
+
 Updated 2026-12-07. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a` (merged PR6). Local `main` and `origin/main` matched when the branch was created. No open PRs or other worktrees were present at setup.
 
 ## Independent MSI QA · 2026-12-07
@@ -15,10 +19,14 @@ A04/A06 on `codex/saecula-qa` from PR #7 at `080edb53`. Use the [QA package and 
 - Post-merge pipeline [47632558629](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558629) completed successfully, verified after the workflow documents were prepared. Cache-cleanup run [47632558515](https://github.com/antoninomariolacommare/evolutionary-world/actions/runs/47632558515) reported startup_failure; inspect if relevant, not evidence of a motor failure. Recheck live results before implementation.
 
 ## Review state
-The public [draft PR #7](https://github.com/antoninomariolacommare/evolutionary-world/pull/7) tracks `codex/saecula-alpha`. Its initial range of eight commits was scanned for credential patterns, binary changes and local-data paths before the authorized push. Generated packages and archives stay local.
+The [PR #7](https://github.com/antoninomariolacommare/evolutionary-world/pull/7) and integrated QA fixes are merged in main at `f612deb1`. Its initial range of eight commits was scanned for credential patterns, binary changes and local-data paths before the authorized push. Generated packages and archives stay local.
+
+## Product follow-up — world atlas
+
+PR #7 is merged as a technical baseline, not product acceptance. The world atlas branch restores existing map lenses and statistics, civilization, vocabulary and individual-search panels in the native observer; a new religion lens renders recorded living adherents rather than claiming faith territories. No simulation or archive schema change in this increment. Windows build and actual UI validation remain pending. God mode G01, coherent in-world naming, independent language/culture models and persistent historical aggregates remain open. See the [product direction](https://github.com/antoninomariolacommare/evolutionary-world/pull/7#issuecomment-7498271428).
 
 ## Next action
-Review and integrate codex/saecula-qa into codex/saecula-alpha, then verify integration CI and submit the corrected package for owner acceptance. PR #7 alone still contains the reproduced P0. No main merge or release.
+Continue on `feat/saecula-world-atlas` from `f612deb1`. Validate the new renderer controls and dialogs, build Windows, and exercise the real workflows on MSI. Preserve this branch if interrupted. Next implement G01 and genuine identity/culture/language improvements; do not treat restored UI alone as product acceptance. No main merge or release without authorization.
 
 ## Active work register
 | Item | Evidence |

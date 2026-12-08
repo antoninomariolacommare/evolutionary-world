@@ -1,5 +1,9 @@
 # Current status / handoff
 
+## 2026-12-08 — civilization-first direction (D14)
+
+Owner removed capillary individual simulation from scope. Existing PR #8 code at `2fa3245a73b21fd9833a8aadd006b8365578bfc9` is preserved; prior implementation mandate is suspended. Next action: bounded standalone evaluation of histsim and Kindling against existing Saecula; no engine switch, migration or new development authorized. No additional credits. Existing worlds and executables must remain intact. Local MSI working tree and any unpublished work are unverified. Older next-action entries below are historical, not instructions to resume development.
+
 Updated 2026-12-07. Alpha starts from `8a96617d0fb833ecd62dc6ca603d28643f44545a` (merged PR6). Local `main` and `origin/main` matched when the branch was created. No open PRs or other worktrees were present at setup.
 
 ## Independent MSI QA · 2026-12-07

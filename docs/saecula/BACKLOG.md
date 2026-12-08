@@ -21,7 +21,11 @@ Use stable IDs in commits/handoffs. P0 = acceptance-critical; P1 = high priority
 | R01 | P2 | QA + Core | Multi-world, long-duration stability, resource/disk/performance baseline and limits on actual MSI, recovery and update drills | Open |
 | R02 | P2 | Desktop + QA | Polish installation, versioned updates, archive retention/backup instructions, user documentation and 1.0 release candidate | Open |
 
-## Execution order (owner-approved 2026-12-08)
+## Current execution order — D14, 2026-12-08
+
+Paused: all implementation tasks below, including C01–C04, B02, N01 and G01 on the existing architecture. Preserve completed work. Next action is a bounded comparison of standalone histsim, Kindling and the existing Saecula against civilization-first product requirements, with actual Windows usability, licensing, history/continuity, and resource constraints. No new implementation mandate until the foundation is selected by the owner. Detailed cognition for all inhabitants is removed from scope. No additional spending.
+
+## Previous execution order (superseded by D14)
 The A01–A06 technical baseline is merged; preserve it. Continue from PR #8 with one integrated playable Alpha delivery: B02 atlas and indicators, N01 coherent naming, G01 optional recorded God mode. Prioritize user-visible working capabilities and reuse upstream mechanisms. Validate the existing atlas changes on MSI; CI success is not owner acceptance. Distinguish missing culture/language models from missing UI. C01–C04 and B01 form the subsequent depth work, not an open-ended prerequisite for this delivery, except fixes necessary for a working feature or a blocking regression. Apply PRODUCT's no-extra-spend and stop/go constraints. No further milestone or major investment before owner evaluation; unresolved P0 means preview only.
 
 Known evidence: PR5 fixed dedup of attributed memories and negative Q retention; generic memories, acquired-state inheritance and other cognitive issues remain. See [6A](../validation/cognition/Rapporto-6A.md) and [6B.1](../validation/cognition/6B1.md). Do not reopen fixed defects without evidence.

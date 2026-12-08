@@ -3,7 +3,15 @@
 **An Emergent Civilization Simulator**  
 *Worlds evolve. Civilizations emerge. History remains.*
 
-## Vision
+## Current direction — owner decision, 2026-12-08 (D14)
+
+Saecula is a civilization-first emergent history simulator. Detailed cognition and daily behavior of every inhabitant are no longer product requirements. Prefer population/cohort-level demography, economic, political, cultural, linguistic, religious, environmental and technological dynamics. Individually modeled historical figures and genealogies remain desirable where supported by actual simulation; do not retroactively fabricate biographies for unmodeled people.
+
+Freeze the existing The Human Box implementation and PR #8 development pending a bounded evaluation of histsim as a potential foundation and Kindling as a source of technology-emergence rules. No engine selection, migration, code import, rewrite, merge, or additional spending has been approved. Preserve existing source, worlds and compatible executables. Compare actual standalone capabilities and Windows usability before deciding. A single authoritative simulation, reproducible history, offline operation, optional recorded interventions, honest coverage and owner acceptance remain required.
+
+The previous contract below records the existing implementation and superseded individual-first Alpha plan; it is not an active mandate to continue that plan. This decision controls in case of conflict.
+
+## Previous vision (retained for baseline context)
 A local, persistent, autonomous artificial world whose individuals and societies develop through environmental conditions, personal experience and interaction. The user is principally an observer, able to follow a life or society and reconstruct its history long after it disappears. The goal is compelling emergent behavior, not a claim of human consciousness or a scientifically validated human society model. No LLM per individual or paid runtime service.
 
 Target: the owner's Windows MSI computer. Reuse the existing Rust engine, native server, React/WebGL renderer and Electron app. Treat performance and usability as product requirements.
